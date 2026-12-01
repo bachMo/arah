@@ -8,6 +8,7 @@ import { ToastProvider } from "./lib/toast";
 import "./styles/global.css";
 import "./styles/components.css";
 import "./styles/pages.css";
+import { Analytics } from "@vercel/analytics/react";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -25,6 +26,7 @@ createRoot(document.getElementById("root")!).render(
       <AuthProvider>
         <ToastProvider>
           <App />
+          <Analytics />
         </ToastProvider>
       </AuthProvider>
     </QueryClientProvider>

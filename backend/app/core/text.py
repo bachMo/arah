@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import re
 import unicodedata
 from collections import Counter
@@ -233,15 +234,32 @@ def contains_term(normalized_text: str, term: str) -> bool:
     return re.search(rf"(?<![a-z0-9]){re.escape(needle)}(?:s|x)?(?![a-z0-9])", normalized_text) is not None
 
 
+def unescape_html(value: str) -> str:
+    """Décode les entités HTML, y compris celles encodées deux fois (&amp;#8217;)."""
+    for _ in range(2):
+        decoded = html.unescape(value)
+        if decoded == value:
+            break
+        value = decoded
+    return value
+
+
+def clean_text(value: str | None) -> str:
+    """Décode les entités et normalise les espaces (dont les espaces insécables)."""
+    if not value:
+        return ""
+    return _WS.sub(" ", unescape_html(value).replace("\u00a0", " ")).strip()
+
+
 def strip_html(value: str | None) -> str:
     if not value:
         return ""
     if "<" not in value:
-        return _WS.sub(" ", value).strip()
+        return clean_text(value)
     soup = BeautifulSoup(value, "html.parser")
     for tag in soup(["script", "style", "noscript"]):
         tag.decompose()
-    return _WS.sub(" ", soup.get_text(" ")).strip()
+    return clean_text(soup.get_text(" "))
 
 
 def truncate(value: str, limit: int) -> str:

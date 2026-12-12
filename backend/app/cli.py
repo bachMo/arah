@@ -4,6 +4,7 @@ python -m app.cli run            lance la veille complète maintenant
 python -m app.cli reminders      envoie les rappels du jour
 python -m app.cli digest         envoie les résumés en attente (ignore la fréquence)
 python -m app.cli llm-check      vérifie la connexion au fournisseur de modèles
+python -m app.cli full-text      complète les annonces déjà en base dont le texte est tronqué
 python -m app.cli make-admin EMAIL
 python -m app.cli add-cost "VPS" 6500 [AAAA-MM]
 """
@@ -56,6 +57,46 @@ async def _llm_check() -> None:
         print(f"Échec : {exc}")
 
 
+async def _full_text(limit: int) -> None:
+    import httpx
+
+    from app.core.config import get_settings
+    from app.core.text import strip_html
+    from app.models import Opportunity, Source
+    from app.sources.fulltext import fetch_article_text, looks_truncated
+
+    settings = get_settings()
+    async with SessionLocal() as session:
+        rows = (
+            await session.scalars(
+                select(Opportunity)
+                .join(Source, Source.id == Opportunity.source_id)
+                .where(Source.kind == "rss", Opportunity.url != "")
+                .order_by(Opportunity.created_at.desc())
+                .limit(limit)
+            )
+        ).all()
+        updated = cleaned = 0
+        async with httpx.AsyncClient(
+            timeout=settings.source_timeout_seconds, follow_redirects=True
+        ) as client:
+            for opp in rows:
+                current = strip_html(opp.description)
+                if current != opp.description:
+                    opp.description = current
+                    cleaned += 1
+                if not looks_truncated(current):
+                    continue
+                full = await fetch_article_text(client, opp.url)
+                if len(full) > len(current):
+                    opp.description = full[:60_000]
+                    updated += 1
+                    if updated % 20 == 0:
+                        await session.commit()
+        await session.commit()
+    print(f"{len(rows)} annonce(s) vérifiée(s) : {updated} complétée(s), {cleaned} nettoyée(s).")
+
+
 async def _make_admin(email: str) -> None:
     from app.models import User
 
@@ -87,6 +128,8 @@ def main() -> None:
     sub.add_parser("reminders")
     sub.add_parser("digest")
     sub.add_parser("llm-check")
+    full = sub.add_parser("full-text")
+    full.add_argument("--limit", type=int, default=500)
     admin = sub.add_parser("make-admin")
     admin.add_argument("email")
     cost = sub.add_parser("add-cost")
@@ -106,6 +149,8 @@ def main() -> None:
                 await _digest()
             elif args.command == "llm-check":
                 await _llm_check()
+            elif args.command == "full-text":
+                await _full_text(args.limit)
             elif args.command == "make-admin":
                 await _make_admin(args.email)
             elif args.command == "add-cost":

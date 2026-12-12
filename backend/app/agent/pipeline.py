@@ -54,6 +54,7 @@ from app.notify import whatsapp
 from app.notify.email import send_email
 from app.sources import DEFAULT_SOURCES, DEMO_SOURCE, get_adapter
 from app.sources.base import RawOpportunity
+from app.sources.fulltext import fetch_article_text, looks_truncated
 from app.taxonomy import DOC_TYPES
 
 log = logging.getLogger("arah.agent")
@@ -62,6 +63,7 @@ LOCK_ID = (
     7_406_211  # verrou consultatif PostgreSQL : une seule veille à la fois, même avec plusieurs instances
 )
 REMINDER_DAYS = (7, 3, 1)
+FULL_TEXT_PER_SOURCE = 40  # pages d'annonces lues au plus par source et par veille
 VAULT_REMINDER_DAYS = (30, 7, 0)
 
 
@@ -170,6 +172,8 @@ async def collect(session: AsyncSession, logbook: RunLog) -> list[uuid.UUID]:
                 ).all()
             )
             created = 0
+            full_texts = 0
+            want_full_text = source.kind == "rss" and (source.config or {}).get("full_text", True)
             for raw in items:
                 if not raw.title.strip():
                     discarded["sans titre"] += 1
@@ -188,6 +192,16 @@ async def collect(session: AsyncSession, logbook: RunLog) -> list[uuid.UUID]:
                 if duplicate:
                     discarded["déjà publiée par une autre source"] += 1
                     continue
+                if (
+                    want_full_text
+                    and full_texts < FULL_TEXT_PER_SOURCE
+                    and raw.url
+                    and looks_truncated(raw.description)
+                ):
+                    full = await fetch_article_text(client, raw.url)
+                    if len(full) > len(raw.description):
+                        raw.description = full
+                        full_texts += 1
                 opp = _new_opportunity(source, raw, content_hash)
                 session.add(opp)
                 await session.flush()
@@ -198,7 +212,8 @@ async def collect(session: AsyncSession, logbook: RunLog) -> list[uuid.UUID]:
             source.last_found, source.last_message = len(items), ""
             logbook.step(
                 f"{source.name} : {len(items)} offre{'s' if len(items) > 1 else ''} lue{'s' if len(items) > 1 else ''}, "
-                f"{created} nouvelle{'s' if created > 1 else ''}.",
+                f"{created} nouvelle{'s' if created > 1 else ''}"
+                + (f", dont {full_texts} avec le texte complet de l'annonce." if full_texts else "."),
                 source=source.slug,
                 read=len(items),
                 new=created,

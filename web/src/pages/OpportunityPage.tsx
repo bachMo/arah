@@ -7,6 +7,7 @@ import {
   Building2,
   CalendarClock,
   Check,
+  ChevronDown,
   Coins,
   ExternalLink,
   FileCheck2,
@@ -213,15 +214,23 @@ export default function OpportunityPage() {
 
             {o.description && (
               <section className="detail-section">
-                <h2>{isJob ? "Description du poste" : "Texte de l'avis"}</h2>
-                <div className={clsx("detail-description", (expanded || o.description.length <= 700) && "is-expanded")}>
-                  <p>{o.description}</p>
-                </div>
-                {o.description.length > 700 && (
-                  <button type="button" className="link small" onClick={() => setExpanded((v) => !v)}>
-                    {expanded ? "Réduire" : isJob ? "Lire toute l'offre" : "Lire tout l'avis"}
-                  </button>
+                <h2>{isJob ? "Texte complet de l'offre" : "Texte complet de l'avis"}</h2>
+                {expanded && (
+                  <div id="full-text" className="detail-description">
+                    <p>{o.description}</p>
+                  </div>
                 )}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="full-text-toggle"
+                  aria-expanded={expanded}
+                  aria-controls="full-text"
+                  icon={<ChevronDown className={clsx("chev", expanded && "is-open")} />}
+                  onClick={() => setExpanded((v) => !v)}
+                >
+                  {expanded ? "Masquer le texte" : isJob ? "Voir le texte de l'offre en entier" : "Voir le texte de l'avis en entier"}
+                </Button>
               </section>
             )}
 

@@ -1003,29 +1003,23 @@
 }
 
 .detail-description {
-  position: relative;
-  max-height: 220px;
-  overflow: hidden;
+  margin-bottom: 16px;
+  padding: 20px 22px;
+  border-radius: var(--radius);
+  background: var(--paper-2);
   color: var(--ink-2);
   font-size: 15px;
   line-height: 1.7;
   white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
-.detail-description::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 80px;
-  background: linear-gradient(transparent, var(--paper));
+.full-text-toggle .chev {
+  transition: transform 0.2s ease;
 }
 
-.detail-description.is-expanded {
-  max-height: none;
-}
-
-.detail-description.is-expanded::after {
-  display: none;
+.full-text-toggle .chev.is-open {
+  transform: rotate(180deg);
 }
 
 .source-line {

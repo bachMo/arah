@@ -1,5 +1,6 @@
 import { CheckCircle2, CircleAlert, X } from "lucide-react";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { t } from "../i18n";
 
 type Tone = "success" | "error" | "info";
 type Toast = { id: number; message: string; tone: Tone };
@@ -11,7 +12,7 @@ let counter = 0;
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  const dismiss = useCallback((id: number) => setToasts((list) => list.filter((t) => t.id !== id)), []);
+  const dismiss = useCallback((id: number) => setToasts((list) => list.filter((item) => item.id !== id)), []);
 
   const show = useCallback(
     (message: string, tone: Tone = "success") => {
@@ -28,11 +29,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       <div className="toasts" role="status" aria-live="polite">
-        {toasts.map((t) => (
-          <div key={t.id} className={`toast toast-${t.tone}`}>
-            {t.tone === "error" ? <CircleAlert /> : <CheckCircle2 />}
-            <span>{t.message}</span>
-            <button type="button" aria-label="Fermer" onClick={() => dismiss(t.id)}>
+        {toasts.map((item) => (
+          <div key={item.id} className={`toast toast-${item.tone}`}>
+            {item.tone === "error" ? <CircleAlert /> : <CheckCircle2 />}
+            <span>{item.message}</span>
+            <button type="button" aria-label={t("Fermer")} onClick={() => dismiss(item.id)}>
               <X />
             </button>
           </div>

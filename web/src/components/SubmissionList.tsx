@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { formatDate, plural } from "../lib/format";
 import { useTaxonomy } from "../lib/hooks";
 import type { JobSubmission } from "../lib/types";
+import { t } from "../i18n";
 
 const STATUS: Record<JobSubmission["status"], { label: string; icon: typeof Clock3; tone: string }> = {
   pending: { label: "En attente de validation", icon: Clock3, tone: "badge-sun" },
@@ -23,23 +24,36 @@ export function SubmissionList({ items }: { items: JobSubmission[] }) {
             <div>
               <strong>{s.title}</strong>
               <span className="small muted">
-                {s.company} · {labels.contract[s.contract_type] ?? s.contract_type} · proposée le {formatDate(s.created_at)}
+                {t("{company} · {v} · proposée le {date}", {
+                  company: s.company,
+                  v: labels.contract[s.contract_type] ?? s.contract_type,
+                  date: formatDate(s.created_at),
+                })}
               </span>
               {s.status === "approved" && (
                 <span className="small submission-reach">
-                  <Users /> Proposée à {plural(s.candidates, "candidat")}
+                  <Users />{" "}
+                  {t("Proposée à {plural}", {
+                    plural: plural(s.candidates, "candidat"),
+                  })}
                 </span>
               )}
-              {s.status === "rejected" && s.review_note && <span className="small">Motif : {s.review_note}</span>}
+              {s.status === "rejected" && s.review_note && (
+                <span className="small">
+                  {t("Motif : {review_note}", {
+                    review_note: s.review_note,
+                  })}
+                </span>
+              )}
             </div>
             <div className="submission-side">
               <span className={`badge ${status.tone}`}>
                 <Icon />
-                {status.label}
+                {t(status.label)}
               </span>
               {s.opportunity_id && (
                 <Link className="link small" to={`/offre/${s.opportunity_id}`}>
-                  Voir l'offre
+                  {t("Voir l'offre")}
                 </Link>
               )}
             </div>

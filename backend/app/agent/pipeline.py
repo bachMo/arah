@@ -32,6 +32,7 @@ from app.agent.prompts import MATCH_PROMPT, MATCH_SYSTEM
 from app.agent.writer import describe_offer, describe_profile
 from app.core.config import get_settings
 from app.core.db import SessionLocal, engine, utcnow
+from app.core.i18n import plural, tr
 from app.core.security import create_unsubscribe_token
 from app.core.text import fingerprint
 from app.llm.service import BudgetExceeded, LLMService, get_llm
@@ -414,7 +415,10 @@ async def match_user(
 async def match_all(session: AsyncSession, logbook: RunLog, llm: LLMService) -> None:
     users = (
         await session.scalars(
-            select(User).join(Profile, Profile.user_id == User.id).order_by(User.created_at)
+            select(User)
+            .join(Profile, Profile.user_id == User.id)
+            .where(User.is_active.is_(True))
+            .order_by(User.created_at)
         )
     ).all()
     candidates = await _candidate_opportunities(session)
@@ -440,15 +444,15 @@ def score_color(score: int) -> str:
     return "#1F8A5B" if score >= 75 else "#E07B12" if score >= 55 else "#8C8273"
 
 
-def deadline_label(deadline: datetime | None) -> tuple[str, bool]:
+def deadline_label(deadline: datetime | None, locale: str | None = None) -> tuple[str, bool]:
     remaining = days_left(deadline)
     if remaining is None:
         return "", False
     if remaining <= 0:
-        return "dernier jour", True
+        return tr(locale, "dernier jour"), True
     if remaining == 1:
-        return "demain", True
-    return f"J-{remaining} · {deadline:%d/%m}", remaining <= 7
+        return tr(locale, "demain"), True
+    return tr(locale, "J-{days} · {date}", days=remaining, date=f"{deadline:%d/%m}"), remaining <= 7
 
 
 async def send_digests(session: AsyncSession, logbook: RunLog | None = None, *, force: bool = False) -> int:
@@ -457,7 +461,11 @@ async def send_digests(session: AsyncSession, logbook: RunLog | None = None, *, 
     is_monday = now.astimezone().weekday() == 0
     users = (
         await session.scalars(
-            select(User).where(User.is_verified.is_(True), User.alert_frequency != AlertFrequency.off)
+            select(User).where(
+                User.is_verified.is_(True),
+                User.is_active.is_(True),
+                User.alert_frequency != AlertFrequency.off,
+            )
         )
     ).all()
     sources_count = await session.scalar(select(func.count(Source.id)).where(Source.enabled.is_(True))) or 0
@@ -488,7 +496,7 @@ async def send_digests(session: AsyncSession, logbook: RunLog | None = None, *, 
         base = settings.public_url.rstrip("/")
         items = []
         for match, opp in rows:
-            label, urgent = deadline_label(opp.deadline_at)
+            label, urgent = deadline_label(opp.deadline_at, user.locale)
             items.append(
                 {
                     "title": opp.title,
@@ -503,14 +511,21 @@ async def send_digests(session: AsyncSession, logbook: RunLog | None = None, *, 
             )
         token = create_unsubscribe_token(str(user.id))
         unsubscribe_url = f"{settings.api_url.rstrip('/')}/api/alerts/unsubscribe?token={token}"
-        period = "résumé du jour" if user.alert_frequency == AlertFrequency.daily else "résumé de la semaine"
+        period = tr(
+            user.locale,
+            "résumé du jour" if user.alert_frequency == AlertFrequency.daily else "résumé de la semaine",
+        )
         delivered = False
         if user.alert_email:
             delivered = await send_email(
                 user.email,
-                f"{len(items)} opportunité{'s' if len(items) > 1 else ''} pour toi · {items[0]['title'][:60]}",
+                plural(
+                    user.locale, len(items), "{count} opportunité pour toi", "{count} opportunités pour toi"
+                )
+                + f" · {items[0]['title'][:60]}",
                 "digest",
                 unsubscribe_url=unsubscribe_url,
+                locale=user.locale,
                 items=items,
                 name=user.full_name.split(" ")[0] if user.full_name else "",
                 period=period,
@@ -569,6 +584,7 @@ async def send_reminders(session: AsyncSession, logbook: RunLog) -> int:
                 Match.status.in_([MatchStatus.interested, MatchStatus.preparing]),
                 User.reminders_enabled.is_(True),
                 User.is_verified.is_(True),
+                User.is_active.is_(True),
                 Opportunity.deadline_at.is_not(None),
                 Opportunity.deadline_at >= now,
                 Opportunity.deadline_at <= now + timedelta(days=8),
@@ -581,24 +597,35 @@ async def send_reminders(session: AsyncSession, logbook: RunLog) -> int:
             continue
         if not await _log_once(session, user.id, f"deadline-J{remaining}", str(match.id), "email"):
             continue
-        when = "demain" if remaining == 1 else f"dans {remaining} jours"
+        lang = user.locale
         await send_email(
             user.email,
-            f"J-{remaining} · {opp.title[:70]}",
+            tr(lang, "J-{days} · {title}", days=remaining, title=opp.title[:70]),
             "reminder",
             unsubscribe_url=None,
-            headline=f"Date limite {when} : {opp.title}",
+            locale=lang,
+            headline=tr(
+                lang,
+                "Date limite demain : {title}"
+                if remaining == 1
+                else "Date limite dans {days} jours : {title}",
+                days=remaining,
+                title=opp.title,
+            ),
             lines=[
                 line
                 for line in (
-                    f"Émetteur : {opp.issuer}" if opp.issuer else "",
-                    f"Dépôt attendu le {opp.deadline_at:%d/%m/%Y}.",
-                    "Ton brouillon de réponse t'attend : vérifie les pièces et la matrice d'exigences avant d'envoyer.",
+                    tr(lang, "Émetteur : {issuer}", issuer=opp.issuer) if opp.issuer else "",
+                    tr(lang, "Dépôt attendu le {date}.", date=f"{opp.deadline_at:%d/%m/%Y}"),
+                    tr(
+                        lang,
+                        "Ton brouillon de réponse t'attend : vérifie les pièces et la matrice d'exigences avant d'envoyer.",
+                    ),
                 )
                 if line
             ],
             action_url=f"{base}/preparer/{opp.id}",
-            action_label="Reprendre ma préparation",
+            action_label=tr(lang, "Reprendre ma préparation"),
         )
         if user.alert_whatsapp and user.whatsapp_number and settings.whatsapp_ready:
             await whatsapp.send_reminder(
@@ -618,6 +645,7 @@ async def send_reminders(session: AsyncSession, logbook: RunLog) -> int:
                 VaultDocument.expires_on >= today,
                 User.reminders_enabled.is_(True),
                 User.is_verified.is_(True),
+                User.is_active.is_(True),
             )
         )
     ).all()
@@ -629,19 +657,29 @@ async def send_reminders(session: AsyncSession, logbook: RunLog) -> int:
             session, user.id, f"vault-J{remaining}", f"{doc.id}:{doc.expires_on}", "email"
         ):
             continue
-        label = doc.label or DOC_TYPES.get(doc.doc_type, doc.doc_type)
-        when = "aujourd'hui" if remaining == 0 else f"dans {remaining} jours"
+        lang = user.locale
+        label = doc.label or tr(lang, DOC_TYPES.get(doc.doc_type, doc.doc_type))
+        headline = tr(
+            lang,
+            "{label} expire aujourd'hui" if remaining == 0 else "{label} expire dans {days} jours",
+            label=label,
+            days=remaining,
+        )
         await send_email(
             user.email,
-            f"{label} expire {when}",
+            headline,
             "reminder",
-            headline=f"{label} expire {when}",
+            locale=lang,
+            headline=headline,
             lines=[
-                f"Date d'expiration : {doc.expires_on:%d/%m/%Y}.",
-                "Pense à la renouveler : une pièce périmée à la date limite peut faire rejeter un dossier.",
+                tr(lang, "Date d'expiration : {date}.", date=f"{doc.expires_on:%d/%m/%Y}"),
+                tr(
+                    lang,
+                    "Pense à la renouveler : une pièce périmée à la date limite peut faire rejeter un dossier.",
+                ),
             ],
             action_url=f"{base}/coffre",
-            action_label="Ouvrir mon coffre",
+            action_label=tr(lang, "Ouvrir mon coffre"),
         )
         sent += 1
         await session.commit()

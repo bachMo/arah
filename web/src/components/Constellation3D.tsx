@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { deadlineLabel } from "../lib/format";
 import type { ConstellationData, StarNode } from "../lib/types";
+import { t } from "../i18n";
 
 export const URGENCY_COLORS: Record<StarNode["urgency"], string> = {
   high: "#ff4f1f",
@@ -135,7 +136,11 @@ export function Constellation3D({ data, onSelect, dimmed, autoRotate = true }: P
       const ringGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(128));
       const ring = new THREE.LineLoop(
         ringGeo,
-        new THREE.LineBasicMaterial({ color: i === 0 ? 0xff4f1f : 0x15130f, transparent: true, opacity: i === 0 ? 0.3 : 0.08 }),
+        new THREE.LineBasicMaterial({
+          color: i === 0 ? 0xff4f1f : 0x15130f,
+          transparent: true,
+          opacity: i === 0 ? 0.3 : 0.08,
+        }),
       );
       ring.rotation.x = Math.PI / 2;
       rings.add(ring);
@@ -156,13 +161,13 @@ export function Constellation3D({ data, onSelect, dimmed, autoRotate = true }: P
     const labelEls = data.clusters.map((c) => {
       const el = document.createElement("div");
       el.className = "cluster-label";
-      el.textContent = c.label;
+      el.textContent = t(c.label);
       labelLayer.appendChild(el);
       return { el, pos: new THREE.Vector3(c.x * 1.08, c.y * 1.08 + 0.9, c.z * 1.08) };
     });
     const meLabel = document.createElement("div");
     meLabel.className = "cluster-label me-label";
-    meLabel.textContent = data.personal ? "Ton profil" : "Centre";
+    meLabel.textContent = data.personal ? t("Ton profil") : t("Centre");
     labelLayer.appendChild(meLabel);
 
     const raycaster = new THREE.Raycaster();
@@ -212,13 +217,13 @@ export function Constellation3D({ data, onSelect, dimmed, autoRotate = true }: P
     let frame = 0;
     const animate = () => {
       frame = requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
-      material.uniforms.uTime.value = t;
+      const item = clock.getElapsedTime();
+      material.uniforms.uTime.value = item;
       controls.update();
       pulse.lookAt(camera.position);
-      const s = 1 + ((t * 0.8) % 1) * 2.2;
+      const s = 1 + ((item * 0.8) % 1) * 2.2;
       pulse.scale.set(s, s, s);
-      (pulse.material as THREE.MeshBasicMaterial).opacity = 0.7 * (1 - ((t * 0.8) % 1));
+      (pulse.material as THREE.MeshBasicMaterial).opacity = 0.7 * (1 - ((item * 0.8) % 1));
 
       raycaster.setFromCamera(pointer, camera);
       const hit = raycaster.intersectObject(points)[0];
@@ -228,7 +233,9 @@ export function Constellation3D({ data, onSelect, dimmed, autoRotate = true }: P
         renderer.domElement.style.cursor = index >= 0 ? "pointer" : "grab";
         setHover(index >= 0 ? { node: data.nodes[index], ...pointerClient } : null);
       } else if (index >= 0) {
-        setHover((h) => (h && Math.hypot(h.x - pointerClient.x, h.y - pointerClient.y) > 2 ? { ...h, ...pointerClient } : h));
+        setHover((h) =>
+          h && Math.hypot(h.x - pointerClient.x, h.y - pointerClient.y) > 2 ? { ...h, ...pointerClient } : h,
+        );
       }
 
       const { clientWidth: w, clientHeight: h } = mount;

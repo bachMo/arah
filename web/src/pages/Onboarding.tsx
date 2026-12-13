@@ -10,6 +10,7 @@ import { useAuth } from "../lib/auth";
 import { useConfig, useDocumentTitle } from "../lib/hooks";
 import { useToast } from "../lib/toast";
 import type { AlertSettings, Profile, ProfileSuggestion } from "../lib/types";
+import { t } from "../i18n";
 
 const EXAMPLES: Record<"organization" | "candidate", string> = {
   organization:
@@ -22,7 +23,7 @@ const STEPS = ["Toi", "Ton profil", "Tes alertes"];
 const RECRUITER_STEPS = ["Toi", "Ta structure"];
 
 export default function Onboarding() {
-  useDocumentTitle("Bienvenue");
+  useDocumentTitle(t("Bienvenue"));
   const { user, refresh } = useAuth();
   const { data: config } = useConfig();
   const navigate = useNavigate();
@@ -46,7 +47,8 @@ export default function Onboarding() {
   }, [existing.data]);
 
   const suggest = useMutation({
-    mutationFn: () => api.post<ProfileSuggestion>("/profile/suggest", { description, profile_kind: profile.profile_kind }),
+    mutationFn: () =>
+      api.post<ProfileSuggestion>("/profile/suggest", { description, profile_kind: profile.profile_kind }),
     onSuccess: (s) => {
       const { method: m, ...fields } = s;
       setProfile((p) => ({
@@ -72,19 +74,19 @@ export default function Onboarding() {
     onSuccess: async () => {
       await refresh();
       if (profile.profile_kind === "recruiter") {
-        toast.show("Ton espace recruteur est prêt. Publie ta première offre.");
+        toast.show(t("Ton espace recruteur est prêt. Publie ta première offre."));
         navigate("/publier-une-offre", { replace: true });
         return;
       }
       queryClient.invalidateQueries({ queryKey: ["radar"] });
-      toast.show("Ton radar est prêt. L'agent cherche tes premières offres…");
+      toast.show(t("Ton radar est prêt. L'agent cherche tes premières offres…"));
       navigate("/radar?bienvenue=1", { replace: true });
     },
   });
   const finishErrors = finish.error instanceof ApiError ? finish.error.fields : {};
   const isCandidate = profile.profile_kind === "candidate";
   const isRecruiter = profile.profile_kind === "recruiter";
-  const example = EXAMPLES[isCandidate ? "candidate" : "organization"];
+  const example = t(EXAMPLES[isCandidate ? "candidate" : "organization"]);
   const steps = isRecruiter ? RECRUITER_STEPS : STEPS;
   const canContinue = isRecruiter
     ? profile.organization_name.trim().length > 1
@@ -95,39 +97,45 @@ export default function Onboarding() {
   return (
     <div className="page onboarding">
       <div className="container container-narrow">
-        <div className="steps" aria-label="Étapes">
+        <div className="steps" aria-label={t("Étapes")}>
           {steps.map((label, i) => (
             <div key={label} className={clsx("step", i === step && "is-current", i < step && "is-done")}>
               <span className="step-num">{i < step ? <Check /> : i + 1}</span>
-              <span className="step-label">{label}</span>
+              <span className="step-label">{t(label)}</span>
             </div>
           ))}
         </div>
 
         {user && !user.is_verified && (
           <Notice tone="info" icon={<MailWarning />}>
-            Un e-mail de confirmation vient de partir vers <strong>{user.email}</strong>. Confirme ton adresse pour{" "}
-            {isRecruiter ? "pouvoir publier tes offres." : "recevoir tes alertes."}
+            {t("Un e-mail de confirmation vient de partir vers")} <strong>{user.email}</strong>
+            {t(". Confirme ton adresse pour {v}", {
+              v: isRecruiter ? t("pouvoir publier tes offres.") : t("recevoir tes alertes."),
+            })}
           </Notice>
         )}
 
         {step === 0 && (
           <section className="onboarding-card card card-pad">
-            <span className="eyebrow">Étape 1</span>
+            <span className="eyebrow">{t("Étape 1")}</span>
             <h1 className="onboarding-title">
-              Que cherches-tu <span className="serif">sur Arah! ?</span>
+              {t("Que cherches-tu")} <span className="serif">{t("sur Arah! ?")}</span>
             </h1>
-            <ProfileKindPicker value={profile.profile_kind} onChange={(kind) => setProfile((p) => switchProfileKind(p, kind))} />
+            <ProfileKindPicker
+              value={profile.profile_kind}
+              onChange={(kind) => setProfile((p) => switchProfileKind(p, kind))}
+            />
             {isRecruiter ? (
               <>
                 <p className="muted">
-                  Tu publies tes offres d'emploi, elles sont relues puis proposées directement aux candidats dont le profil
-                  correspond. Arah! ne te cherchera pas d'opportunités et ne t'enverra pas d'alertes.
+                  {t(
+                    "Tu publies tes offres d'emploi, elles sont relues puis proposées directement aux candidats dont le profil correspond. Arah! ne te cherchera pas d'opportunités et ne t'enverra pas d'alertes.",
+                  )}
                 </p>
                 <div className="onboarding-actions">
                   <span />
                   <Button variant="signal" size="lg" onClick={() => setStep(1)}>
-                    Continuer <ArrowRight />
+                    {t("Continuer")} <ArrowRight />
                   </Button>
                 </div>
               </>
@@ -135,22 +143,39 @@ export default function Onboarding() {
               <>
                 <p className="muted">
                   {isCandidate
-                    ? "Raconte ton parcours en quelques phrases : ton métier, ton expérience, les contrats que tu cherches, où tu veux travailler."
-                    : "Raconte ce que tu fais en quelques phrases : ton métier, tes clients, tes secteurs, où tu interviens, les montants que tu peux porter."}
-                  {config?.llm.enabled ? " L'agent remplit ton profil, tu corriges." : " On en déduit un premier profil, tu corriges."}
+                    ? t(
+                        "Raconte ton parcours en quelques phrases : ton métier, ton expérience, les contrats que tu cherches, où tu veux travailler.",
+                      )
+                    : t(
+                        "Raconte ce que tu fais en quelques phrases : ton métier, tes clients, tes secteurs, où tu interviens, les montants que tu peux porter.",
+                      )}
+                  {config?.llm.enabled
+                    ? t(" L'agent remplit ton profil, tu corriges.")
+                    : t(" On en déduit un premier profil, tu corriges.")}
                 </p>
-                <Field label={isCandidate ? "Ton parcours" : "Ton activité"} htmlFor="desc" hint={`${description.length} / 6000 caractères`}>
-                  <Textarea id="desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={6} maxLength={6000} placeholder={example} />
+                <Field
+                  label={isCandidate ? t("Ton parcours") : t("Ton activité")}
+                  htmlFor="desc"
+                  hint={t("{length} / 6000 caractères", { length: description.length })}
+                >
+                  <Textarea
+                    id="desc"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    rows={6}
+                    maxLength={6000}
+                    placeholder={example}
+                  />
                 </Field>
                 {!description && (
                   <button type="button" className="link small" onClick={() => setDescription(example)}>
-                    Utiliser l'exemple
+                    {t("Utiliser l'exemple")}
                   </button>
                 )}
                 {suggest.isError && <Notice tone="error">{errorMessage(suggest.error)}</Notice>}
                 <div className="onboarding-actions">
                   <Button variant="ghost" icon={<PenLine />} onClick={() => setStep(1)}>
-                    Remplir moi-même
+                    {t("Remplir moi-même")}
                   </Button>
                   <Button
                     variant="signal"
@@ -160,7 +185,7 @@ export default function Onboarding() {
                     disabled={description.trim().length < 20}
                     onClick={() => suggest.mutate()}
                   >
-                    Remplir mon profil
+                    {t("Remplir mon profil")}
                   </Button>
                 </div>
               </>
@@ -170,46 +195,54 @@ export default function Onboarding() {
 
         {step === 1 && (
           <section className="onboarding-card card card-pad">
-            <span className="eyebrow">Étape 2</span>
+            <span className="eyebrow">{t("Étape 2")}</span>
             <h1 className="onboarding-title">
               {isRecruiter ? (
                 <>
-                  Présente ta structure. <span className="serif">Elle pré-remplit tes offres.</span>
+                  {t("Présente ta structure.")} <span className="serif">{t("Elle pré-remplit tes offres.")}</span>
                 </>
               ) : (
                 <>
-                  Vérifie ton profil. <span className="serif">C'est lui qui guide le tri.</span>
+                  {t("Vérifie ton profil.")} <span className="serif">{t("C'est lui qui guide le tri.")}</span>
                 </>
               )}
             </h1>
             {method && (
               <Notice tone="success" icon={<Sparkles />}>
-                Profil pré-rempli ({method}). Corrige ce qui ne va pas, ajoute ce qui manque.
+                {t("Profil pré-rempli ({method}). Corrige ce qui ne va pas, ajoute ce qui manque.", {
+                  method,
+                })}
               </Notice>
             )}
             <ProfileForm value={profile} onChange={setProfile} errors={finishErrors} advanced={false} />
             {isRecruiter && finish.isError && <Notice tone="error">{errorMessage(finish.error)}</Notice>}
             <div className="onboarding-actions">
               <Button variant="ghost" icon={<ArrowLeft />} onClick={() => setStep(0)}>
-                Retour
+                {t("Retour")}
               </Button>
               {isRecruiter ? (
-                <Button variant="signal" size="lg" disabled={!canContinue} loading={finish.isPending} onClick={() => finish.mutate()}>
-                  Publier ma première offre <ArrowRight />
+                <Button
+                  variant="signal"
+                  size="lg"
+                  disabled={!canContinue}
+                  loading={finish.isPending}
+                  onClick={() => finish.mutate()}
+                >
+                  {t("Publier ma première offre")} <ArrowRight />
                 </Button>
               ) : (
                 <Button variant="signal" size="lg" disabled={!canContinue} onClick={() => setStep(2)}>
-                  Continuer <ArrowRight />
+                  {t("Continuer")} <ArrowRight />
                 </Button>
               )}
             </div>
             {!canContinue && (
               <p className="small muted">
                 {isRecruiter
-                  ? "Indique le nom de ta structure."
+                  ? t("Indique le nom de ta structure.")
                   : isCandidate
-                    ? "Indique au moins le métier recherché ou une compétence."
-                    : "Choisis au moins un secteur ou une compétence."}
+                    ? t("Indique au moins le métier recherché ou une compétence.")
+                    : t("Choisis au moins un secteur ou une compétence.")}
               </p>
             )}
           </section>
@@ -217,16 +250,16 @@ export default function Onboarding() {
 
         {step === 2 && (
           <section className="onboarding-card card card-pad">
-            <span className="eyebrow">Étape 3</span>
+            <span className="eyebrow">{t("Étape 3")}</span>
             <h1 className="onboarding-title">
-              Quand veux-tu <span className="serif">être prévenu ?</span>
+              {t("Quand veux-tu")} <span className="serif">{t("être prévenu ?")}</span>
             </h1>
             <div className="choice-grid">
               {(
                 [
-                  ["daily", "Chaque matin", "Le résumé du jour, seulement s'il y a du nouveau."],
-                  ["weekly", "Chaque lundi", "Un récapitulatif de la semaine."],
-                  ["off", "Jamais", "Tu consultes ton radar quand tu veux."],
+                  ["daily", t("Chaque matin"), t("Le résumé du jour, seulement s'il y a du nouveau.")],
+                  ["weekly", t("Chaque lundi"), t("Un récapitulatif de la semaine.")],
+                  ["off", t("Jamais"), t("Tu consultes ton radar quand tu veux.")],
                 ] as const
               ).map(([value, title, text]) => (
                 <button
@@ -241,7 +274,12 @@ export default function Onboarding() {
                 </button>
               ))}
             </div>
-            <Field label={`Seuil d'alerte : ${alerts.alert_min_score} / 100`} hint="Tu ne reçois que les offres au-dessus de ce score.">
+            <Field
+              label={t("Seuil d'alerte : {alert_min_score} / 100", {
+                alert_min_score: alerts.alert_min_score,
+              })}
+              hint={t("Tu ne reçois que les offres au-dessus de ce score.")}
+            >
               <input
                 type="range"
                 min={30}
@@ -249,20 +287,23 @@ export default function Onboarding() {
                 step={5}
                 value={alerts.alert_min_score}
                 onChange={(e) => setAlerts({ ...alerts, alert_min_score: Number(e.target.value) })}
-                aria-label="Seuil d'alerte"
+                aria-label={t("Seuil d'alerte")}
               />
             </Field>
             <Notice tone="info">
-              Les rappels de dates limites (J-7, J-3, J-1) sont activés pour les offres que tu suis.
-              {config?.whatsapp_enabled ? "" : " Les alertes WhatsApp arriveront dès que les dons le permettront."}
+              {t("Les rappels de dates limites (J-7, J-3, J-1) sont activés pour les offres que tu suis.{v}", {
+                v: config?.whatsapp_enabled
+                  ? ""
+                  : " " + t("Les alertes WhatsApp arriveront dès que les dons le permettront."),
+              })}
             </Notice>
             {finish.isError && <Notice tone="error">{errorMessage(finish.error)}</Notice>}
             <div className="onboarding-actions">
               <Button variant="ghost" icon={<ArrowLeft />} onClick={() => setStep(1)}>
-                Retour
+                {t("Retour")}
               </Button>
               <Button variant="signal" size="lg" loading={finish.isPending} onClick={() => finish.mutate()}>
-                Voir mes offres <ArrowRight />
+                {t("Voir mes offres")} <ArrowRight />
               </Button>
             </div>
           </section>

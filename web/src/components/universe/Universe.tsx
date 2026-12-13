@@ -11,6 +11,7 @@ import { createUniverse, type Destination, type Readouts, type TargetInfo, type 
 import { Hyperspace, type HyperspaceHandle } from "./Hyperspace";
 import { PLANET_LABELS, type PlanetType } from "./textures";
 import "./universe.css";
+import { t } from "../../i18n";
 
 const PLANET_LEGEND: [PlanetType, string, string][] = [
   ["habitable", "Planète habitable", "Offre d'emploi"],
@@ -63,7 +64,10 @@ export function Universe({ data, sunName, onExit }: Props) {
   const hyperRef = useRef<HyperspaceHandle>(null);
   const engineRef = useRef<UniverseEngine | null>(null);
   const [supported] = useState(canUseWebGL);
-  const [destinations, setDestinations] = useState<{ home: Destination[]; galaxies: Destination[] }>({ home: [], galaxies: [] });
+  const [destinations, setDestinations] = useState<{ home: Destination[]; galaxies: Destination[] }>({
+    home: [],
+    galaxies: [],
+  });
   const [aim, setAim] = useState<TargetInfo | null>(null);
   const [selected, setSelected] = useState<TargetInfo | null>(null);
   const [readouts, setReadouts] = useState<Readouts | null>(null);
@@ -132,10 +136,10 @@ export function Universe({ data, sunName, onExit }: Props) {
     return (
       <div className="universe universe-fallback">
         <div>
-          <h1>Ton appareil ne peut pas afficher l'univers en 3D.</h1>
-          <p>Le mode 3D demande WebGL, désactivé ou indisponible ici. La constellation reste accessible.</p>
+          <h1>{t("Ton appareil ne peut pas afficher l'univers en 3D.")}</h1>
+          <p>{t("Le mode 3D demande WebGL, désactivé ou indisponible ici. La constellation reste accessible.")}</p>
           <button type="button" className="u-btn u-btn-primary" onClick={onExit}>
-            Revenir à la constellation
+            {t("Revenir à la constellation")}
           </button>
         </div>
       </div>
@@ -149,13 +153,13 @@ export function Universe({ data, sunName, onExit }: Props) {
         <span className="u-dest-dot" style={{ background: "#ffcf6e", boxShadow: "0 0 10px #ffb547" }} />
         <span className="u-dest-text">
           <strong>{sunName}</strong>
-          <small>{data.personal ? "Ton étoile · retour à la base" : "Centre de l'univers"}</small>
+          <small>{data.personal ? t("Ton étoile · retour à la base") : t("Centre de l'univers")}</small>
         </span>
         <Home size={14} />
       </button>
       {destinations.home.length > 0 && (
         <>
-          <p className="u-dest-title">{data.personal ? "Ton système solaire" : "Bientôt closes"}</p>
+          <p className="u-dest-title">{data.personal ? t("Ton système solaire") : t("Bientôt closes")}</p>
           {destinations.home.map((d) => (
             <button key={d.id} type="button" className="u-dest" onClick={() => go(d.id)}>
               <span className="u-dest-dot" style={{ background: d.urgency ? URGENCY_COLORS[d.urgency] : "#8c8273" }} />
@@ -170,14 +174,18 @@ export function Universe({ data, sunName, onExit }: Props) {
       )}
       {destinations.galaxies.length > 0 && (
         <>
-          <p className="u-dest-title">Galaxies</p>
+          <p className="u-dest-title">{t("Galaxies")}</p>
           {destinations.galaxies.map((d) => (
             <button key={d.id} type="button" className="u-dest" onClick={() => go(d.id)}>
               <Orbit size={15} className="u-dest-icon" />
               <span className="u-dest-text">
                 <strong>{d.name}</strong>
                 <small>
-                  {d.designation} · {d.members} planète{(d.members ?? 0) > 1 ? "s" : ""}
+                  {t("{designation} · {members} planète{v}", {
+                    designation: d.designation,
+                    members: d.members,
+                    v: (d.members ?? 0) > 1 ? "s" : "",
+                  })}
                 </small>
               </span>
               {d.score != null && <span className="u-dest-score">{d.score}</span>}
@@ -189,7 +197,7 @@ export function Universe({ data, sunName, onExit }: Props) {
   );
 
   return (
-    <div className="universe" role="application" aria-label="Univers des opportunités en 3D">
+    <div className="universe" role="application" aria-label={t("Univers des opportunités en 3D")}>
       <div ref={mountRef} className="u-canvas" />
       <div ref={labelsRef} className="u-labels" aria-hidden />
       <Hyperspace ref={hyperRef} />
@@ -205,28 +213,38 @@ export function Universe({ data, sunName, onExit }: Props) {
       <header className={clsx("u-top", arrived && "is-in")}>
         <div className="u-brand">
           <span className="u-eyebrow">
-            <span className="u-live" /> Univers Arah!<span className="u-eyebrow-more"> · sortie extravéhiculaire</span>
+            <span className="u-live" /> {t("Univers Arah!")}
+            <span className="u-eyebrow-more"> {t("· sortie extravéhiculaire")}</span>
           </span>
           {readouts && (
             <div className="u-readouts">
               <span>
-                <LocateFixed size={12} /> {formatUa(readouts.distanceUa)} du soleil
+                <LocateFixed size={12} />{" "}
+                {t("{ua} du soleil", {
+                  ua: formatUa(readouts.distanceUa),
+                })}
               </span>
               <span>
-                <Navigation size={12} /> {Math.round(readouts.speed)} km/s
+                <Navigation size={12} />{" "}
+                {t("{round} km/s", {
+                  round: Math.round(readouts.speed),
+                })}
               </span>
               <span>
-                <Compass size={12} /> cap {Math.round(readouts.heading)}°
+                <Compass size={12} />{" "}
+                {t("cap {round}°", {
+                  round: Math.round(readouts.heading),
+                })}
               </span>
             </div>
           )}
         </div>
         <div className="u-actions">
-          <button type="button" className="u-btn" onClick={() => setLegend(true)} aria-label="Légende">
-            <BookOpen size={15} /> <span>Légende</span>
+          <button type="button" className="u-btn" onClick={() => setLegend(true)} aria-label={t("Légende")}>
+            <BookOpen size={15} /> <span>{t("Légende")}</span>
           </button>
-          <button type="button" className="u-btn" onClick={onExit} aria-label="Quitter l'univers">
-            <X size={15} /> <span>Quitter</span> <kbd>Échap</kbd>
+          <button type="button" className="u-btn" onClick={onExit} aria-label={t("Quitter l'univers")}>
+            <X size={15} /> <span>{t("Quitter")}</span> <kbd>{t("Échap")}</kbd>
           </button>
         </div>
       </header>
@@ -235,16 +253,18 @@ export function Universe({ data, sunName, onExit }: Props) {
         <div className="u-banner">
           <Sparkles size={15} />
           <span>
-            Connecte-toi : ton profil devient un soleil, et les offres qui te correspondent viennent en orbite autour de toi.
+            {t(
+              "Connecte-toi : ton profil devient un soleil, et les offres qui te correspondent viennent en orbite autour de toi.",
+            )}
           </span>
           <Link to="/inscription" className="u-link">
-            Créer mon radar
+            {t("Créer mon radar")}
           </Link>
         </div>
       )}
 
-      <nav className={clsx("u-panel u-destinations", arrived && "is-in")} aria-label="Destinations">
-        <p className="u-panel-title">Destinations</p>
+      <nav className={clsx("u-panel u-destinations", arrived && "is-in")} aria-label={t("Destinations")}>
+        <p className="u-panel-title">{t("Destinations")}</p>
         <div className="u-dest-list">{destinationList}</div>
       </nav>
 
@@ -254,12 +274,21 @@ export function Universe({ data, sunName, onExit }: Props) {
       {aim && !selected && (
         <div className="u-aim" aria-live="polite">
           <span className="u-mono">
-            {aim.type === "planet" && aim.planetType ? PLANET_LABELS[aim.planetType] : aim.designation} · {formatUa(aim.distance / 10)}
+            {aim.type === "planet" && aim.planetType ? t(PLANET_LABELS[aim.planetType]) : aim.designation} ·{" "}
+            {formatUa(aim.distance / 10)}
           </span>
           <strong>{aim.name}</strong>
           <small>
-            <span className="u-hint-desktop">Clic ou Entrée pour {aim.type === "galaxy" ? "y entrer" : "approcher"}</span>
-            <span className="u-hint-touch">Touche pour {aim.type === "galaxy" ? "y entrer" : "approcher"}</span>
+            <span className="u-hint-desktop">
+              {t("Clic ou Entrée pour {v}", {
+                v: aim.type === "galaxy" ? t("y entrer") : t("approcher"),
+              })}
+            </span>
+            <span className="u-hint-touch">
+              {t("Touche pour {v}", {
+                v: aim.type === "galaxy" ? t("y entrer") : t("approcher"),
+              })}
+            </span>
           </small>
         </div>
       )}
@@ -267,23 +296,25 @@ export function Universe({ data, sunName, onExit }: Props) {
       {arrived && !selected && (
         <p className="u-hint">
           <span className="u-hint-desktop">
-            Glisse : regarder · <kbd>Z</kbd>
-            <kbd>Q</kbd>
-            <kbd>S</kbd>
-            <kbd>D</kbd> : avancer · <kbd>Espace</kbd>/<kbd>C</kbd> : monter, descendre · <kbd>Maj</kbd> : turbo · <kbd>H</kbd> : retour au soleil
+            {t("Glisse : regarder ·")} <kbd>{t("Z")}</kbd>
+            <kbd>{t("Q")}</kbd>
+            <kbd>{t("S")}</kbd>
+            <kbd>{t("D")}</kbd> {t(": avancer ·")} <kbd>{t("Espace")}</kbd>/<kbd>{t("C")}</kbd>{" "}
+            {t(": monter, descendre ·")} <kbd>{t("Maj")}</kbd> {t(": turbo ·")} <kbd>{t("H")}</kbd>{" "}
+            {t(": retour au soleil")}
           </span>
-          <span className="u-hint-touch">Glisse pour regarder · pince pour avancer · touche une planète</span>
+          <span className="u-hint-touch">{t("Glisse pour regarder · pince pour avancer · touche une planète")}</span>
         </p>
       )}
 
       <button type="button" className="u-btn u-sheet-toggle" onClick={() => setSheet(true)}>
-        <Orbit size={15} /> Destinations
+        <Orbit size={15} /> {t("Destinations")}
       </button>
       {sheet && (
-        <div className="u-sheet" role="dialog" aria-label="Destinations">
+        <div className="u-sheet" role="dialog" aria-label={t("Destinations")}>
           <div className="u-sheet-head">
-            <p className="u-panel-title">Destinations</p>
-            <button type="button" className="u-icon" aria-label="Fermer" onClick={() => setSheet(false)}>
+            <p className="u-panel-title">{t("Destinations")}</p>
+            <button type="button" className="u-icon" aria-label={t("Fermer")} onClick={() => setSheet(false)}>
               <X size={16} />
             </button>
           </div>
@@ -293,7 +324,12 @@ export function Universe({ data, sunName, onExit }: Props) {
 
       {selected && (
         <aside className="u-panel u-card" aria-live="polite">
-          <button type="button" className="u-icon u-card-close" aria-label="Fermer" onClick={() => engineRef.current?.deselect()}>
+          <button
+            type="button"
+            className="u-icon u-card-close"
+            aria-label={t("Fermer")}
+            onClick={() => engineRef.current?.deselect()}
+          >
             <X size={16} />
           </button>
           {node ? (
@@ -303,7 +339,7 @@ export function Universe({ data, sunName, onExit }: Props) {
                 <div>
                   <span className="u-mono">{selected.designation}</span>
                   <span className="u-card-type">
-                    {PLANET_LABELS[selected.planetType ?? "moon"]} · {labels.kind[node.kind] ?? node.kind}
+                    {t(PLANET_LABELS[selected.planetType ?? "moon"])} · {labels.kind[node.kind] ?? node.kind}
                   </span>
                 </div>
               </div>
@@ -316,15 +352,15 @@ export function Universe({ data, sunName, onExit }: Props) {
               {node.score != null && (
                 <div className="u-card-score">
                   <ScoreRing score={node.score} size={50} />
-                  <span>d'adéquation avec ton profil</span>
+                  <span>{t("d'adéquation avec ton profil")}</span>
                 </div>
               )}
               <div className="u-card-actions">
                 <Link to={`/offre/${node.id}`} className="u-btn u-btn-primary">
-                  Voir la fiche <ArrowUpRight size={15} />
+                  {t("Voir la fiche")} <ArrowUpRight size={15} />
                 </Link>
                 <button type="button" className="u-btn" onClick={() => go("sun")}>
-                  <Home size={15} /> Retour au soleil
+                  <Home size={15} /> {t("Retour au soleil")}
                 </button>
               </div>
             </>
@@ -333,16 +369,22 @@ export function Universe({ data, sunName, onExit }: Props) {
               <span className="u-mono">{selected.designation}</span>
               <h2>{selected.name}</h2>
               <p className="u-card-issuer">
-                {selected.members} planète{(selected.members ?? 0) > 1 ? "s" : ""}
-                {selected.best != null ? ` · la plus proche de toi : ${selected.best}/100` : ""}
+                {t("{members} planète{v}{v2}", {
+                  members: selected.members,
+                  v: (selected.members ?? 0) > 1 ? "s" : "",
+                  v2: selected.best != null ? ` · la plus proche de toi : ${selected.best}/100` : "",
+                })}
               </p>
               {selected.planets && selected.planets.length > 0 ? (
                 <div className="u-card-planets">
-                  <p className="u-panel-title">Ses planètes</p>
+                  <p className="u-panel-title">{t("Ses planètes")}</p>
                   <div className="u-dest-list">
                     {selected.planets.map((d) => (
                       <button key={d.id} type="button" className="u-dest" onClick={() => go(d.id)}>
-                        <span className="u-dest-dot" style={{ background: d.urgency ? URGENCY_COLORS[d.urgency] : "#8c8273" }} />
+                        <span
+                          className="u-dest-dot"
+                          style={{ background: d.urgency ? URGENCY_COLORS[d.urgency] : "#8c8273" }}
+                        />
                         <span className="u-dest-text">
                           <strong>{d.name}</strong>
                           <small>{d.designation}</small>
@@ -353,11 +395,13 @@ export function Universe({ data, sunName, onExit }: Props) {
                   </div>
                 </div>
               ) : (
-                <p className="u-card-note">Les offres qui te correspondent le mieux sont sur le bord de la galaxie tourné vers ton soleil.</p>
+                <p className="u-card-note">
+                  {t("Les offres qui te correspondent le mieux sont sur le bord de la galaxie tourné vers ton soleil.")}
+                </p>
               )}
               <div className="u-card-actions">
                 <button type="button" className="u-btn" onClick={() => go("sun")}>
-                  <Home size={15} /> Retour au soleil
+                  <Home size={15} /> {t("Retour au soleil")}
                 </button>
               </div>
             </>
@@ -366,57 +410,70 @@ export function Universe({ data, sunName, onExit }: Props) {
       )}
 
       {legend && (
-        <div className="u-modal" role="dialog" aria-label="Légende de l'univers" onClick={() => setLegend(false)}>
+        <div className="u-modal" role="dialog" aria-label={t("Légende de l'univers")} onClick={() => setLegend(false)}>
           <div className="u-panel u-legend" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="u-icon u-card-close" aria-label="Fermer" onClick={() => setLegend(false)}>
+            <button
+              type="button"
+              className="u-icon u-card-close"
+              aria-label={t("Fermer")}
+              onClick={() => setLegend(false)}
+            >
               <X size={16} />
             </button>
-            <span className="u-eyebrow">Carte du ciel</span>
-            <h2>Comment lire l'univers</h2>
+            <span className="u-eyebrow">{t("Carte du ciel")}</span>
+            <h2>{t("Comment lire l'univers")}</h2>
             <div className="u-legend-grid">
               <section>
-                <h3>Chaque planète est une offre</h3>
+                <h3>{t("Chaque planète est une offre")}</h3>
                 <ul>
                   {PLANET_LEGEND.map(([type, name, meaning]) => (
                     <li key={type}>
                       <span className="u-planet u-planet-sm" style={{ background: PLANET_SWATCH[type] }} />
                       <span>
-                        <strong>{name}</strong>
-                        <small>{meaning}</small>
+                        <strong>{t(name)}</strong>
+                        <small>{t(meaning)}</small>
                       </span>
                     </li>
                   ))}
                 </ul>
               </section>
               <section>
-                <h3>Son halo dit l'urgence</h3>
+                <h3>{t("Son halo dit l'urgence")}</h3>
                 <ul>
                   {URGENCY_LEGEND.map(([u, text]) => (
                     <li key={u}>
-                      <span className="u-halo" style={{ background: URGENCY_COLORS[u], boxShadow: `0 0 12px ${URGENCY_COLORS[u]}` }} />
-                      <span>{text}</span>
+                      <span
+                        className="u-halo"
+                        style={{ background: URGENCY_COLORS[u], boxShadow: `0 0 12px ${URGENCY_COLORS[u]}` }}
+                      />
+                      <span>{t(text)}</span>
                     </li>
                   ))}
                 </ul>
-                <h3>Et le reste</h3>
+                <h3>{t("Et le reste")}</h3>
                 <ul className="u-legend-text">
                   <li>
-                    <strong>Ton soleil</strong> : ton profil. Les offres qui te correspondent le mieux sont en orbite autour
-                    de toi ; plus l'orbite est proche, meilleur est le score.
+                    <strong>{t("Ton soleil")}</strong>{" "}
+                    {t(
+                      ": ton profil. Les offres qui te correspondent le mieux sont en orbite autour de toi ; plus l'orbite est proche, meilleur est le score.",
+                    )}
                   </li>
                   <li>
-                    <strong>Les orbites</strong> suivent la troisième loi de Kepler : plus une planète est proche, plus elle
-                    tourne vite.
+                    <strong>{t("Les orbites")}</strong>{" "}
+                    {t("suivent la troisième loi de Kepler : plus une planète est proche, plus elle tourne vite.")}
                   </li>
                   <li>
-                    <strong>Les galaxies</strong> regroupent des offres qui se ressemblent. Plus une galaxie est proche, plus
-                    elle te correspond.
+                    <strong>{t("Les galaxies")}</strong>{" "}
+                    {t(
+                      "regroupent des offres qui se ressemblent. Plus une galaxie est proche, plus elle te correspond.",
+                    )}
                   </li>
                   <li>
-                    <strong>La taille</strong> d'une planète dit le montant en jeu.
+                    <strong>{t("La taille")}</strong> {t("d'une planète dit le montant en jeu.")}
                   </li>
                   <li>
-                    <strong>Une comète</strong> tourne autour des offres publiées il y a moins de trois jours.
+                    <strong>{t("Une comète")}</strong>{" "}
+                    {t("tourne autour des offres publiées il y a moins de trois jours.")}
                   </li>
                 </ul>
               </section>

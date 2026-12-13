@@ -19,6 +19,7 @@ from app.api.deps import (
 )
 from app.core.config import get_settings
 from app.core.db import utcnow
+from app.core.i18n import normalize_locale, tr
 from app.core.ratelimit import auth_limit, email_limit
 from app.core.security import (
     TokenError,
@@ -34,6 +35,7 @@ from app.notify.email import send_email
 from app.schemas import (
     ChangePasswordIn,
     EmailIn,
+    LocaleIn,
     LoginIn,
     ProfileOut,
     RegisterIn,
@@ -44,6 +46,9 @@ from app.schemas import (
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 GOOGLE_STATE_COOKIE = "arah_oauth_state"
+# Langue choisie sur le site, lue à la création d'un compte Google.
+LOCALE_COOKIE = "arah_lang"
+SUSPENDED = "Ce compte est suspendu. Écris à l'équipe d'Arah! si tu penses qu'il s'agit d'une erreur."
 
 
 def user_out(user: User) -> UserOut:
@@ -66,8 +71,9 @@ async def _send_verification(user: User) -> None:
     token = create_action_token("verify", str(user.id), hours=48)
     await send_email(
         user.email,
-        "Confirme ton adresse e-mail",
+        tr(user.locale, "Confirme ton adresse e-mail"),
         "verify",
+        locale=user.locale,
         name=user.full_name.split(" ")[0] if user.full_name else "",
         action_url=f"{settings.public_url.rstrip('/')}/verifier?token={token}",
     )
@@ -88,6 +94,7 @@ async def register(
         full_name=payload.full_name.strip(),
         password_hash=hash_password(payload.password),
         is_admin=email in settings.admin_emails,
+        locale=payload.locale,
         last_login_at=utcnow(),
     )
     session.add(user)
@@ -104,6 +111,8 @@ async def login(payload: LoginIn, response: Response, session: AsyncSession = Se
     user = await session.scalar(select(User).where(func.lower(User.email) == email))
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Adresse e-mail ou mot de passe incorrect.")
+    if not user.is_active:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail=SUSPENDED)
     if password_needs_rehash(user.password_hash or ""):
         user.password_hash = hash_password(payload.password)
     if email in get_settings().admin_emails and not user.is_admin:
@@ -125,6 +134,17 @@ async def logout(response: Response) -> Response:
 async def session_state(user: User | None = Depends(current_user_optional)) -> UserOut | None:
     """Comme /me, mais renvoie null au lieu d'une erreur 401 pour les visiteurs."""
     return user_out(user) if user else None
+
+
+@router.put("/locale", response_model=UserOut)
+async def set_locale(
+    payload: LocaleIn, user: User = Depends(current_user), session: AsyncSession = SessionDep
+) -> UserOut:
+    """Langue de l'interface, reprise pour les e-mails envoyés à ce compte."""
+    user.locale = payload.locale
+    await session.commit()
+    await session.refresh(user, ["profile"])
+    return user_out(user)
 
 
 @router.get("/me", response_model=UserOut)
@@ -165,7 +185,12 @@ async def forgot_password(
         token = create_action_token("reset", str(user.id), password_hash=user.password_hash, hours=2)
         url = f"{get_settings().public_url.rstrip('/')}/reinitialiser?token={token}"
         background.add_task(
-            send_email, user.email, "Choisis un nouveau mot de passe", "reset", action_url=url
+            send_email,
+            user.email,
+            tr(user.locale, "Choisis un nouveau mot de passe"),
+            "reset",
+            locale=user.locale,
+            action_url=url,
         )
     # Même réponse dans tous les cas : on ne révèle pas quelles adresses ont un compte.
     return {
@@ -319,9 +344,14 @@ async def google_callback(
     is_new = user is None
     if user is None:
         user = User(
-            email=email, full_name=info.get("name", "")[:160], is_admin=email in settings.admin_emails
+            email=email,
+            full_name=info.get("name", "")[:160],
+            is_admin=email in settings.admin_emails,
+            locale=normalize_locale(request.cookies.get(LOCALE_COOKIE)),
         )
         session.add(user)
+    if not user.is_active:
+        return RedirectResponse(f"{front}/connexion?erreur=suspendu")
     user.google_sub = info["sub"]
     user.is_verified = True
     user.last_login_at = utcnow()

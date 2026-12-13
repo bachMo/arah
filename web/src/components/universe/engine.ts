@@ -24,6 +24,8 @@ import {
   type PlanetType,
 } from "./textures";
 
+import { t } from "../../i18n";
+
 export type TargetInfo = {
   id: string;
   type: "planet" | "galaxy" | "sun";
@@ -103,9 +105,9 @@ function seeded(seed: number) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    let item = Math.imul(a ^ (a >>> 15), 1 | a);
+    item = (item + Math.imul(item ^ (item >>> 7), 61 | item)) ^ item;
+    return ((item ^ (item >>> 14)) >>> 0) / 4294967296;
   };
 }
 
@@ -119,7 +121,7 @@ function gaussian(rand: () => number): number {
   return Math.sqrt(-2 * Math.log(rand() + 1e-9)) * Math.cos(2 * Math.PI * rand());
 }
 
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const ease = (item: number) => (item < 0.5 ? 4 * item * item * item : 1 - Math.pow(-2 * item + 2, 3) / 2);
 
 const POINTS_VERTEX = /* glsl */ `
   attribute float aSize;
@@ -229,7 +231,12 @@ export function createUniverse(
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
     const sizes = new Float32Array(count);
-    const tints = [new THREE.Color("#ffffff"), new THREE.Color("#cfe0ff"), new THREE.Color("#ffe8c7"), new THREE.Color("#ffd2c2")];
+    const tints = [
+      new THREE.Color("#ffffff"),
+      new THREE.Color("#cfe0ff"),
+      new THREE.Color("#ffe8c7"),
+      new THREE.Color("#ffd2c2"),
+    ];
     const bandNormal = new THREE.Vector3(0.25, 1, 0.15).normalize();
     for (let i = 0; i < count; i++) {
       const v = new THREE.Vector3(gaussian(rand), gaussian(rand), gaussian(rand)).normalize();
@@ -301,7 +308,12 @@ export function createUniverse(
   scene.add(new THREE.PointLight(0xfff0d6, 2.6, 0, 0));
   scene.add(new THREE.AmbientLight(0x8090b0, 0.28));
   scene.add(new THREE.HemisphereLight(0x9fb4ff, 0x1a1020, 0.22));
-  const sunLabel = makeLabel(labelLayer, options.sunName, data.personal ? "Ton profil · ton étoile" : "Le centre de l'univers Arah!", "u-label-sun");
+  const sunLabel = makeLabel(
+    labelLayer,
+    options.sunName,
+    data.personal ? t("Ton profil · ton étoile") : t("Le centre de l'univers Arah!"),
+    "u-label-sun",
+  );
 
   // --- Planètes --------------------------------------------------------------------------------------------------
   const sphere = new THREE.SphereGeometry(1, 40, 28);
@@ -321,7 +333,12 @@ export function createUniverse(
   const planetById = new Map<string, PlanetRec>();
   const pickables: THREE.Object3D[] = [sun];
 
-  function makePlanet(node: StarNode & { fresh?: boolean }, radius: number, designation: string, home: boolean): PlanetRec {
+  function makePlanet(
+    node: StarNode & { fresh?: boolean },
+    radius: number,
+    designation: string,
+    home: boolean,
+  ): PlanetRec {
     const type = KIND_TO_PLANET[node.kind] ?? "moon";
     const h = hashString(node.id);
     const variant = h % 3;
@@ -348,7 +365,12 @@ export function createUniverse(
     if (type === "habitable" || type === "ocean") {
       clouds = new THREE.Mesh(
         sphere,
-        new THREE.MeshStandardMaterial({ map: cloudTexture(variant), transparent: true, depthWrite: false, opacity: 0.9 }),
+        new THREE.MeshStandardMaterial({
+          map: cloudTexture(variant),
+          transparent: true,
+          depthWrite: false,
+          opacity: 0.9,
+        }),
       );
       clouds.scale.setScalar(radius * 1.025);
       root.add(clouds);
@@ -356,7 +378,12 @@ export function createUniverse(
     if (type === "gas") {
       const ring = new THREE.Mesh(
         ringGeo,
-        new THREE.MeshBasicMaterial({ map: ringTexture(), transparent: true, side: THREE.DoubleSide, depthWrite: false }),
+        new THREE.MeshBasicMaterial({
+          map: ringTexture(),
+          transparent: true,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        }),
       );
       ring.scale.setScalar(radius);
       ring.rotation.x = Math.PI / 2 - 0.35;
@@ -386,7 +413,12 @@ export function createUniverse(
       tailGeo.setAttribute("color", new THREE.BufferAttribute(tailCol, 3));
       const tail = new THREE.Line(
         tailGeo,
-        new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
+        new THREE.LineBasicMaterial({
+          vertexColors: true,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
       );
       pivot.add(head, tail);
       root.add(pivot);
@@ -453,7 +485,14 @@ export function createUniverse(
     path.rotation.x = Math.PI / 2;
     pivot.add(path);
     orbitRadius += r;
-    homeDest.push({ id: node.id, type: "planet", name: node.title, designation, score: node.score, urgency: node.urgency });
+    homeDest.push({
+      id: node.id,
+      type: "planet",
+      name: node.title,
+      designation,
+      score: node.score,
+      urgency: node.urgency,
+    });
   });
 
   // Galaxies : une par famille d'offres.
@@ -465,7 +504,10 @@ export function createUniverse(
   const clusterInfo = new Map(data.clusters.map((c) => [c.id, c]));
   const relevance = (members: StarNode[]) => {
     if (!data.personal) return members.length;
-    const top = members.map((m) => m.score ?? 10).sort((a, b) => b - a).slice(0, 3);
+    const top = members
+      .map((m) => m.score ?? 10)
+      .sort((a, b) => b - a)
+      .slice(0, 3);
     return top.reduce((a, b) => a + b, 0) / Math.max(1, top.length);
   };
   const ordered = [...groups.entries()].sort((a, b) => relevance(b[1]) - relevance(a[1]));
@@ -474,7 +516,7 @@ export function createUniverse(
   const golden = Math.PI * (3 - Math.sqrt(5));
   ordered.forEach(([clusterId, members], rank) => {
     const info = clusterInfo.get(clusterId);
-    const name = info?.label ?? "Divers";
+    const name = info?.label ? t(info.label) : t("Divers");
     const designation = `AR-${1000 + ((clusterId * 733 + 211) % 9000)}`;
     const radius = 26 + Math.min(34, members.length * 1.6);
     const y = 1 - ((rank + 0.5) / Math.max(1, ordered.length)) * 2;
@@ -500,15 +542,15 @@ export function createUniverse(
     const sizes = new Float32Array(count);
     const mix = new THREE.Color();
     for (let i = 0; i < count; i++) {
-      const t = Math.pow(rand(), 0.75);
+      const item = Math.pow(rand(), 0.75);
       const arm = i % arms;
-      const angle = (arm / arms) * Math.PI * 2 + t * Math.PI * 3.1 + gaussian(rand) * 0.32 * (1.1 - t * 0.6);
-      const r = t * radius + Math.abs(gaussian(rand)) * 0.8;
-      positions.set([Math.cos(angle) * r, gaussian(rand) * radius * 0.035 * (1.2 - t), Math.sin(angle) * r], i * 3);
-      mix.copy(coreColor).lerp(hue, Math.min(1, t * 1.25));
+      const angle = (arm / arms) * Math.PI * 2 + item * Math.PI * 3.1 + gaussian(rand) * 0.32 * (1.1 - item * 0.6);
+      const r = item * radius + Math.abs(gaussian(rand)) * 0.8;
+      positions.set([Math.cos(angle) * r, gaussian(rand) * radius * 0.035 * (1.2 - item), Math.sin(angle) * r], i * 3);
+      mix.copy(coreColor).lerp(hue, Math.min(1, item * 1.25));
       const b = 0.55 + rand() * 0.45;
       colors.set([mix.r * b, mix.g * b, mix.b * b], i * 3);
-      sizes[i] = 0.9 + rand() * 1.6 + (t < 0.12 ? 1.2 : 0);
+      sizes[i] = 0.9 + rand() * 1.6 + (item < 0.12 ? 1.2 : 0);
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
@@ -550,7 +592,10 @@ export function createUniverse(
     });
 
     // Sphère invisible pour viser ou cliquer la galaxie de loin (on ne la touche plus une fois dedans).
-    const hit = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.05, 16, 12), new THREE.MeshBasicMaterial({ visible: false }));
+    const hit = new THREE.Mesh(
+      new THREE.SphereGeometry(radius * 1.05, 16, 12),
+      new THREE.MeshBasicMaterial({ visible: false }),
+    );
     hit.position.copy(center);
     hit.userData.galaxyId = `g${clusterId}`;
     scene.add(hit);
@@ -559,8 +604,15 @@ export function createUniverse(
     const best = data.personal ? (sorted[0]?.score ?? null) : null;
     const label = makeLabel(
       labelLayer,
-      `Galaxie ${name}`,
-      `${designation} · ${members.length} planète${members.length > 1 ? "s" : ""}${best != null ? ` · jusqu'à ${best}/100` : ""}`,
+      t("Galaxie {name}", {
+        name,
+      }),
+      t("{designation} · {length} planète{v}{v2}", {
+        designation,
+        length: members.length,
+        v: members.length > 1 ? "s" : "",
+        v2: best != null ? ` · jusqu'à ${best}/100` : "",
+      }),
       "u-label-galaxy",
     );
     galaxies.push({
@@ -583,7 +635,13 @@ export function createUniverse(
   // --- Étoiles filantes ------------------------------------------------------------------------------------------
   const shooting = new THREE.Line(
     new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3)),
-    new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, fog: false }),
+    new THREE.LineBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      fog: false,
+    }),
   );
   sky.add(shooting);
   let shootingT = -1;
@@ -626,7 +684,7 @@ export function createUniverse(
         id,
         type: "sun",
         name: options.sunName,
-        designation: data.personal ? "Ton profil" : "Centre",
+        designation: data.personal ? t("Ton profil") : t("Centre"),
         distance: camera.position.length(),
       };
     }
@@ -674,7 +732,10 @@ export function createUniverse(
       const target = planetWorld(planet);
       const dir = from.clone().sub(target).normalize();
       // On arrive un peu au-dessus, côté éclairé quand c'est possible.
-      dir.lerp(target.clone().negate().normalize(), 0.35).add(new THREE.Vector3(0, 0.25, 0)).normalize();
+      dir
+        .lerp(target.clone().negate().normalize(), 0.35)
+        .add(new THREE.Vector3(0, 0.25, 0))
+        .normalize();
       const standoff = planet.radius * 4.2 + 5;
       resolve = () => {
         const p = planetWorld(planet);
@@ -695,7 +756,12 @@ export function createUniverse(
         focus.lerp(centroid, 0.6);
         spread = Math.max(galaxy.radius * 0.6, ...galaxy.recs.map((r) => planetWorld(r).distanceTo(focus)));
       }
-      const dir = focus.clone().negate().normalize().add(new THREE.Vector3(0, 0.75, 0)).normalize();
+      const dir = focus
+        .clone()
+        .negate()
+        .normalize()
+        .add(new THREE.Vector3(0, 0.75, 0))
+        .normalize();
       resolve = () => ({ position: focus.clone().addScaledVector(dir, spread * 2.3 + 12), lookAt: focus.clone() });
       distance = from.distanceTo(galaxy.center);
     }
@@ -772,7 +838,10 @@ export function createUniverse(
     const quick = performance.now() - downAt.time < 450;
     if (!dragging && quick && pointers.size === 0) {
       const rect = canvas.getBoundingClientRect();
-      const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+      const ndc = new THREE.Vector2(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1,
+      );
       const id = pick(ndc);
       if (id) flyTo(id);
     }
@@ -789,7 +858,25 @@ export function createUniverse(
     const el = e.target as HTMLElement | null;
     return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
   };
-  const MOVE_KEYS = new Set(["KeyW", "KeyZ", "KeyS", "KeyA", "KeyQ", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "KeyC", "ShiftLeft", "ShiftRight", "KeyE", "KeyR", "KeyF"]);
+  const MOVE_KEYS = new Set([
+    "KeyW",
+    "KeyZ",
+    "KeyS",
+    "KeyA",
+    "KeyQ",
+    "KeyD",
+    "ArrowUp",
+    "ArrowDown",
+    "ArrowLeft",
+    "ArrowRight",
+    "Space",
+    "KeyC",
+    "ShiftLeft",
+    "ShiftRight",
+    "KeyE",
+    "KeyR",
+    "KeyF",
+  ]);
   const onKeyDown = (e: KeyboardEvent) => {
     if (typing(e)) return;
     if (MOVE_KEYS.has(e.code)) {
@@ -872,7 +959,13 @@ export function createUniverse(
     if (!visible) return hideLabel(el);
     projected.copy(world).project(camera);
     if (projected.z > 1 || Math.abs(projected.x) > 1.05 || Math.abs(projected.y) > 1.05) return hideLabel(el);
-    labelQueue.push({ el, x: ((projected.x + 1) / 2) * width, y: ((1 - projected.y) / 2) * height - 8, opacity, priority });
+    labelQueue.push({
+      el,
+      x: ((projected.x + 1) / 2) * width,
+      y: ((1 - projected.y) / 2) * height - 8,
+      opacity,
+      priority,
+    });
   }
   function flushLabels() {
     labelQueue.sort((a, b) => b.priority - a.priority);
@@ -933,17 +1026,18 @@ export function createUniverse(
 
     // Pilote automatique ou pilotage manuel
     if (flight) {
-      const t = Math.max(0, Math.min(1, (now - flight.start) / flight.duration));
+      const item = Math.max(0, Math.min(1, (now - flight.start) / flight.duration));
       const target = flight.resolve();
-      const k = ease(t);
+      const k = ease(item);
       camera.position.lerpVectors(flight.from, target.position, k);
       lookMatrix.lookAt(camera.position, target.lookAt, up);
       lookQuat.setFromRotationMatrix(lookMatrix);
       camera.quaternion.slerpQuaternions(flight.fromQuat, lookQuat, Math.min(1, k * 1.5));
-      camera.fov = 62 + Math.sin(Math.PI * t) * (flight.duration > 1.5 ? 14 : 4);
+      camera.fov = 62 + Math.sin(Math.PI * item) * (flight.duration > 1.5 ? 14 : 4);
       camera.updateProjectionMatrix();
-      if (t >= 1) {
-        if (flight.follow) follow = { planet: flight.follow, offset: camera.position.clone().sub(planetWorld(flight.follow)) };
+      if (item >= 1) {
+        if (flight.follow)
+          follow = { planet: flight.follow, offset: camera.position.clone().sub(planetWorld(flight.follow)) };
         flight = null;
         look.setFromQuaternion(camera.quaternion);
       }
@@ -990,7 +1084,10 @@ export function createUniverse(
     // Étoile filante de temps en temps
     if (shootingT < 0 && now > nextShooting) {
       shootingT = 0;
-      shootFrom.set(gaussian(rand), Math.abs(gaussian(rand)) * 0.6 + 0.2, gaussian(rand)).normalize().multiplyScalar(2500);
+      shootFrom
+        .set(gaussian(rand), Math.abs(gaussian(rand)) * 0.6 + 0.2, gaussian(rand))
+        .normalize()
+        .multiplyScalar(2500);
       shootDir.set(gaussian(rand), -0.4, gaussian(rand)).normalize();
     }
     if (shootingT >= 0) {
@@ -1022,7 +1119,13 @@ export function createUniverse(
     placeLabel(sunLabel, tmp.set(0, SUN_RADIUS + 3, 0), true, 1, 500);
     galaxies.forEach((g) => {
       const d = camera.position.distanceTo(g.center);
-      placeLabel(g.label, tmp.copy(g.center).add(tmp2.set(0, g.radius * 0.45, 0)), d > g.radius * 1.3, Math.min(1, (d - g.radius * 1.3) / 60 + 0.25), g.id === selectedId ? 900 : 150 + (g.best ?? 0));
+      placeLabel(
+        g.label,
+        tmp.copy(g.center).add(tmp2.set(0, g.radius * 0.45, 0)),
+        d > g.radius * 1.3,
+        Math.min(1, (d - g.radius * 1.3) / 60 + 0.25),
+        g.id === selectedId ? 900 : 150 + (g.best ?? 0),
+      );
     });
     planets.forEach((p) => {
       const world = planetWorld(p, tmp);
@@ -1051,7 +1154,9 @@ export function createUniverse(
         if (!nearest || d < nearest.distance) nearest = { name: p.node.title, distance: d };
       });
       const heading = ((THREE.MathUtils.radToDeg(-look.y) % 360) + 360) % 360;
-      const speed = flight ? camera.position.distanceTo(flight.from) / Math.max(0.1, now - flight.start) : velocity.length();
+      const speed = flight
+        ? camera.position.distanceTo(flight.from) / Math.max(0.1, now - flight.start)
+        : velocity.length();
       events.onReadouts({ distanceUa: camera.position.length() / 10, speed: speed * 7.2, heading, nearest });
     }
 

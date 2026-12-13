@@ -35,6 +35,7 @@ class RegisterIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
     full_name: str = Field(default="", max_length=160)
+    locale: Literal["fr", "en", "es"] = "fr"
 
     @field_validator("password")
     @classmethod
@@ -80,6 +81,7 @@ class UserOut(ORM):
     full_name: str
     is_verified: bool
     is_admin: bool
+    locale: str = "fr"
     has_password: bool = False
     has_profile: bool = False
     profile_kind: str | None = None
@@ -290,6 +292,10 @@ class VaultOut(VaultIn, ORM):
 
 
 # --- Réglages -------------------------------------------------------------------------------------
+
+
+class LocaleIn(BaseModel):
+    locale: Literal["fr", "en", "es"]
 
 
 class AlertSettings(BaseModel):

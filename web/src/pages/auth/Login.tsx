@@ -8,9 +8,10 @@ import { useConfig, useDocumentTitle } from "../../lib/hooks";
 import { safeNext } from "../../lib/safeRedirect";
 import type { User } from "../../lib/types";
 import { AuthShell, GoogleButton, OrDivider } from "./AuthShell";
+import { t } from "../../i18n";
 
 export default function Login() {
-  useDocumentTitle("Se connecter");
+  useDocumentTitle(t("Se connecter"));
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { setUser } = useAuth();
@@ -32,8 +33,10 @@ export default function Login() {
   };
 
   return (
-    <AuthShell title="Bon retour" subtitle="Ton radar t'attend.">
-      {params.get("erreur") === "google" && <Notice tone="error">La connexion avec Google a échoué. Réessaie.</Notice>}
+    <AuthShell title={t("Bon retour")} subtitle={t("Ton radar t'attend.")}>
+      {params.get("erreur") === "google" && (
+        <Notice tone="error">{t("La connexion avec Google a échoué. Réessaie.")}</Notice>
+      )}
       {config?.google_enabled && (
         <>
           <GoogleButton />
@@ -41,29 +44,46 @@ export default function Login() {
         </>
       )}
       <form className="stack" onSubmit={submit} noValidate>
-        <Field label="Adresse e-mail" htmlFor="email">
-          <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Field label={t("Adresse e-mail")} htmlFor="email">
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
         </Field>
         <Field
           label={
             <span className="row" style={{ justifyContent: "space-between", width: "100%" }}>
-              Mot de passe
+              {t("Mot de passe")}
               <Link to="/mot-de-passe-oublie" className="link small">
-                Oublié ?
+                {t("Oublié ?")}
               </Link>
             </span>
           }
           htmlFor="password"
         >
-          <Input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          <Input
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
         </Field>
         {mutation.isError && <Notice tone="error">{errorMessage(mutation.error)}</Notice>}
         <Button type="submit" variant="signal" size="lg" block loading={mutation.isPending}>
-          Se connecter
+          {t("Se connecter")}
         </Button>
       </form>
       <p className="auth-switch">
-        Pas encore de compte ? <Link to="/inscription" className="link">Crée ton radar</Link>
+        {t("Pas encore de compte ?")}{" "}
+        <Link to="/inscription" className="link">
+          {t("Crée ton radar")}
+        </Link>
       </p>
     </AuthShell>
   );

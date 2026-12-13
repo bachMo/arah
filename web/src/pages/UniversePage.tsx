@@ -6,9 +6,10 @@ import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useDocumentTitle } from "../lib/hooks";
 import type { ConstellationData } from "../lib/types";
+import { t } from "../i18n";
 
 export default function UniversePage() {
-  useDocumentTitle("Univers des opportunités");
+  useDocumentTitle(t("Univers des opportunités"));
   const { user } = useAuth();
   const navigate = useNavigate();
   const exit = () => navigate("/constellation");
@@ -23,7 +24,7 @@ export default function UniversePage() {
       <div className="universe universe-fallback" aria-busy>
         <div>
           <span className="u-eyebrow">
-            <span className="u-live" /> Calcul de la trajectoire
+            <span className="u-live" /> {t("Calcul de la trajectoire")}
           </span>
         </div>
       </div>
@@ -34,14 +35,14 @@ export default function UniversePage() {
     return (
       <div className="universe universe-fallback">
         <div>
-          <h1>{query.isError ? "Impossible de charger l'univers." : "L'univers est encore vide."}</h1>
+          <h1>{query.isError ? t("Impossible de charger l'univers.") : t("L'univers est encore vide.")}</h1>
           <p>
             {query.isError
-              ? "Le serveur ne répond pas pour le moment. Réessaie dans un instant."
-              : "Aucune offre n'est encore publiée. Reviens après la prochaine veille."}
+              ? t("Le serveur ne répond pas pour le moment. Réessaie dans un instant.")
+              : t("Aucune offre n'est encore publiée. Reviens après la prochaine veille.")}
           </p>
           <button type="button" className="u-btn u-btn-primary" onClick={exit}>
-            Revenir à la constellation
+            {t("Revenir à la constellation")}
           </button>
         </div>
       </div>
@@ -50,8 +51,8 @@ export default function UniversePage() {
 
   return (
     <>
-      <h1 className="sr-only">Univers des opportunités</h1>
-      <Universe data={query.data} sunName={query.data.personal ? "Toi" : "Arah!"} onExit={exit} />
+      <h1 className="sr-only">{t("Univers des opportunités")}</h1>
+      <Universe data={query.data} sunName={query.data.personal ? t("Toi") : t("Arah!")} onExit={exit} />
     </>
   );
 }

@@ -29,7 +29,7 @@ async def current_user_optional(request: Request, session: AsyncSession = Sessio
         user = await session.get(User, uuid.UUID(user_id))
     except (TokenError, ValueError):
         return None
-    if user is None or user.session_version != version:
+    if user is None or user.session_version != version or not user.is_active:
         return None
     return user
 

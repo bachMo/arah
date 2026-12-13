@@ -23,6 +23,7 @@ import { formatDate, relativeTime } from "../lib/format";
 import { useConfig, useDocumentTitle } from "../lib/hooks";
 import { useToast } from "../lib/toast";
 import type { CheckItem, OpportunityDetail, OutlineSection, Preparation } from "../lib/types";
+import { t } from "../i18n";
 
 type Draft = Pick<Preparation, "requirements" | "checklist" | "outline" | "letter" | "notes">;
 
@@ -67,18 +68,23 @@ function CheckList({
     <div className="checklist">
       {groups.map(([group, list]) => (
         <div key={group} className="checklist-group">
-          {group && <span className="card-label">{CATEGORY_LABEL[group] ?? group}</span>}
+          {group && <span className="card-label">{t(CATEGORY_LABEL[group] ?? group)}</span>}
           {list.map((item) => (
             <div key={item.id} className={clsx("check-item", item.done && "is-done")}>
               <label>
                 <input type="checkbox" checked={item.done} onChange={() => toggle(item.id)} />
                 <span className="check-box" aria-hidden />
                 <span className="check-label">
-                  {item.label}
+                  {t(item.label)}
                   {item.source && <em> · {item.source}</em>}
                 </span>
               </label>
-              <button type="button" className="icon-btn subtle" aria-label="Supprimer" onClick={() => remove(item.id)}>
+              <button
+                type="button"
+                className="icon-btn subtle"
+                aria-label={t("Supprimer")}
+                onClick={() => remove(item.id)}
+              >
                 <Trash2 />
               </button>
             </div>
@@ -86,8 +92,13 @@ function CheckList({
         </div>
       ))}
       <div className="check-add">
-        <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())} placeholder={addLabel} />
-        <button type="button" className="icon-btn" aria-label="Ajouter" onClick={add} disabled={!draft.trim()}>
+        <input
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())}
+          placeholder={addLabel}
+        />
+        <button type="button" className="icon-btn" aria-label={t("Ajouter")} onClick={add} disabled={!draft.trim()}>
           <Plus />
         </button>
       </div>
@@ -95,29 +106,53 @@ function CheckList({
   );
 }
 
-function OutlineEditor({ sections, onChange }: { sections: OutlineSection[]; onChange: (s: OutlineSection[]) => void }) {
+function OutlineEditor({
+  sections,
+  onChange,
+}: {
+  sections: OutlineSection[];
+  onChange: (s: OutlineSection[]) => void;
+}) {
   const update = (index: number, patch: Partial<OutlineSection>) =>
     onChange(sections.map((s, i) => (i === index ? { ...s, ...patch } : s)));
   return (
     <ol className="outline">
       {sections.map((section, index) => (
         <li key={index}>
-          <input className="outline-title" value={section.title} onChange={(e) => update(index, { title: e.target.value })} aria-label={`Titre de la section ${index + 1}`} />
+          <input
+            className="outline-title"
+            value={section.title}
+            onChange={(e) => update(index, { title: e.target.value })}
+            aria-label={t("Titre de la section {v}", {
+              v: index + 1,
+            })}
+          />
           <textarea
             className="outline-points"
             value={section.points.join("\n")}
             rows={Math.max(2, section.points.length)}
             onChange={(e) => update(index, { points: e.target.value.split("\n") })}
-            aria-label={`Points de la section ${index + 1}`}
+            aria-label={t("Points de la section {v}", {
+              v: index + 1,
+            })}
           />
-          <button type="button" className="icon-btn subtle outline-remove" aria-label="Supprimer la section" onClick={() => onChange(sections.filter((_, i) => i !== index))}>
+          <button
+            type="button"
+            className="icon-btn subtle outline-remove"
+            aria-label={t("Supprimer la section")}
+            onClick={() => onChange(sections.filter((_, i) => i !== index))}
+          >
             <Trash2 />
           </button>
         </li>
       ))}
       <li className="outline-add">
-        <button type="button" className="btn btn-soft btn-sm" onClick={() => onChange([...sections, { title: "Nouvelle section", points: [""] }])}>
-          <Plus /> Ajouter une section
+        <button
+          type="button"
+          className="btn btn-soft btn-sm"
+          onClick={() => onChange([...sections, { title: t("Nouvelle section"), points: [""] }])}
+        >
+          <Plus /> {t("Ajouter une section")}
         </button>
       </li>
     </ol>
@@ -135,13 +170,28 @@ export default function Prepare() {
   const [dirty, setDirty] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
 
-  const opportunity = useQuery({ queryKey: ["opportunity", id, "prep"], queryFn: () => api.get<OpportunityDetail>(`/opportunities/${id}`) });
+  const opportunity = useQuery({
+    queryKey: ["opportunity", id, "prep"],
+    queryFn: () => api.get<OpportunityDetail>(`/opportunities/${id}`),
+  });
   const prep = useQuery({ queryKey: ["prepare", id], queryFn: () => api.get<Preparation | null>(`/prepare/${id}`) });
-  useDocumentTitle(opportunity.data ? `Préparer · ${opportunity.data.title}` : "Préparer ma réponse");
+  useDocumentTitle(
+    opportunity.data
+      ? t("Préparer · {title}", {
+          title: opportunity.data.title,
+        })
+      : t("Préparer ma réponse"),
+  );
 
   useEffect(() => {
     if (prep.data && !dirty) {
-      setDraft({ requirements: prep.data.requirements, checklist: prep.data.checklist, outline: prep.data.outline, letter: prep.data.letter, notes: prep.data.notes });
+      setDraft({
+        requirements: prep.data.requirements,
+        checklist: prep.data.checklist,
+        outline: prep.data.outline,
+        letter: prep.data.letter,
+        notes: prep.data.notes,
+      });
       setSavedAt(prep.data.updated_at);
     }
   }, [prep.data, dirty]);
@@ -157,7 +207,7 @@ export default function Prepare() {
       queryClient.setQueryData(["prepare", id], data);
       queryClient.invalidateQueries({ queryKey: ["radar"] });
       setFile(null);
-      toast.show("Brouillon prêt. Relis-le et adapte-le.");
+      toast.show(t("Brouillon prêt. Relis-le et adapte-le."));
     },
     onError: (e) => toast.show(errorMessage(e), "error"),
   });
@@ -180,7 +230,7 @@ export default function Prepare() {
     onSuccess: (data) => {
       setDirty(false);
       queryClient.setQueryData(["prepare", id], data);
-      toast.show("Préparation validée. Tu peux la télécharger.");
+      toast.show(t("Préparation validée. Tu peux la télécharger."));
     },
     onError: (e) => toast.show(errorMessage(e), "error"),
   });
@@ -208,7 +258,7 @@ export default function Prepare() {
   const onFile = (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0] ?? null;
     if (f && f.size > 15 * 1024 * 1024) {
-      toast.show("Le fichier dépasse 15 Mo.", "error");
+      toast.show(t("Le fichier dépasse 15 Mo."), "error");
       return;
     }
     setFile(f);
@@ -217,8 +267,8 @@ export default function Prepare() {
   const copyLetter = async () => {
     if (!draft) return;
     await navigator.clipboard.writeText(draft.letter).then(
-      () => toast.show("Lettre copiée"),
-      () => toast.show("Copie impossible", "error"),
+      () => toast.show(t("Lettre copiée")),
+      () => toast.show(t("Copie impossible"), "error"),
     );
   };
 
@@ -234,7 +284,7 @@ export default function Prepare() {
   if (!opportunity.data) {
     return (
       <div className="page container">
-        <EmptyState title="Offre introuvable" />
+        <EmptyState title={t("Offre introuvable")} />
       </div>
     );
   }
@@ -250,11 +300,13 @@ export default function Prepare() {
     <div className="page prepare-page">
       <div className="container">
         <Link to={`/offre/${id}`} className="back-link">
-          <ArrowLeft /> Retour à l'offre
+          <ArrowLeft /> {t("Retour à l'offre")}
         </Link>
         <div className="prepare-head">
           <div>
-            <span className="eyebrow">{isJob ? "Préparation de la candidature" : "Préparation de la réponse"}</span>
+            <span className="eyebrow">
+              {isJob ? t("Préparation de la candidature") : t("Préparation de la réponse")}
+            </span>
             <h1 className="prepare-title">{o.title}</h1>
             <div className="row" style={{ gap: 8, marginTop: 12 }}>
               <DeadlineBadge deadline={o.deadline_at} />
@@ -264,24 +316,38 @@ export default function Prepare() {
           {draft && (
             <div className="prepare-actions no-print">
               <span className="save-state small muted" aria-live="polite">
-                {save.isPending ? "Enregistrement…" : dirty ? "Modifications non enregistrées" : savedAt ? `Enregistré ${relativeTime(savedAt)}` : ""}
+                {save.isPending
+                  ? t("Enregistrement…")
+                  : dirty
+                    ? t("Modifications non enregistrées")
+                    : savedAt
+                      ? t("Enregistré {relativetime}", {
+                          relativetime: relativeTime(savedAt),
+                        })
+                      : ""}
               </span>
               <a className="btn btn-ghost btn-sm" href={api.url(`/prepare/${id}/export`)} download>
-                <Download /> Télécharger
+                <Download /> {t("Télécharger")}
               </a>
               <Button variant="ghost" size="sm" icon={<Printer />} onClick={() => window.print()}>
-                Imprimer
+                {t("Imprimer")}
               </Button>
-              <Button variant={validated ? "soft" : "signal"} size="sm" icon={validated ? <CheckCircle2 /> : <ShieldCheck />} loading={validate.isPending} onClick={() => validate.mutate()}>
-                {validated ? "Validé" : "Valider"}
+              <Button
+                variant={validated ? "soft" : "signal"}
+                size="sm"
+                icon={validated ? <CheckCircle2 /> : <ShieldCheck />}
+                loading={validate.isPending}
+                onClick={() => validate.mutate()}
+              >
+                {validated ? t("Validé") : t("Valider")}
               </Button>
             </div>
           )}
         </div>
 
         <Notice tone="warn">
-          Tout ce qui est proposé ici est un <strong>brouillon</strong> à relire. Les éléments entre crochets sont à compléter. Rien
-          n'est envoyé sans toi.
+          {t("Tout ce qui est proposé ici est un")} <strong>{t("brouillon")}</strong>{" "}
+          {t("à relire. Les éléments entre crochets sont à compléter. Rien n'est envoyé sans toi.")}
         </Notice>
 
         <section className="generator card card-pad no-print">
@@ -290,13 +356,21 @@ export default function Prepare() {
               <Wand2 />
             </span>
             <div>
-              <h2 className="card-title">{draft ? "Régénérer le brouillon" : isJob ? "Préparer ma candidature" : "Préparer ma réponse"}</h2>
+              <h2 className="card-title">
+                {draft ? t("Régénérer le brouillon") : isJob ? t("Préparer ma candidature") : t("Préparer ma réponse")}
+              </h2>
               <p className="small muted">
                 {isJob
-                  ? "Le Rédacteur part de l'offre et de ton profil : exigences du poste, points forts à mettre en avant et lettre de motivation."
+                  ? t(
+                      "Le Rédacteur part de l'offre et de ton profil : exigences du poste, points forts à mettre en avant et lettre de motivation.",
+                    )
                   : config?.llm.enabled
-                    ? "Ajoute le dossier d'appel d'offres (PDF) pour une matrice d'exigences complète, reliée aux pages du dossier."
-                    : "Le Rédacteur propose une base solide à partir de l'avis et de ton profil. Ajoute une clé d'IA pour des brouillons sur mesure."}
+                    ? t(
+                        "Ajoute le dossier d'appel d'offres (PDF) pour une matrice d'exigences complète, reliée aux pages du dossier.",
+                      )
+                    : t(
+                        "Le Rédacteur propose une base solide à partir de l'avis et de ton profil. Ajoute une clé d'IA pour des brouillons sur mesure.",
+                      )}
               </p>
             </div>
           </div>
@@ -304,25 +378,45 @@ export default function Prepare() {
             <input ref={fileRef} type="file" accept="application/pdf" hidden onChange={onFile} />
             {!isJob && (
               <Button variant="ghost" icon={<FileUp />} onClick={() => fileRef.current?.click()}>
-                {file ? file.name.slice(0, 28) : prep.data?.source_document_name ? "Changer le dossier" : "Ajouter le dossier (PDF)"}
+                {file
+                  ? file.name.slice(0, 28)
+                  : prep.data?.source_document_name
+                    ? t("Changer le dossier")
+                    : t("Ajouter le dossier (PDF)")}
               </Button>
             )}
-            <Button variant="signal" icon={draft ? <RefreshCw /> : <Wand2 />} loading={generate.isPending} onClick={() => generate.mutate()}>
-              {draft ? "Régénérer" : "Générer le brouillon"}
+            <Button
+              variant="signal"
+              icon={draft ? <RefreshCw /> : <Wand2 />}
+              loading={generate.isPending}
+              onClick={() => generate.mutate()}
+            >
+              {draft ? t("Régénérer") : t("Générer le brouillon")}
             </Button>
           </div>
-          {draft && <p className="tiny muted">La régénération remplace le plan et la lettre ; les cases déjà cochées sont conservées.</p>}
+          {draft && (
+            <p className="tiny muted">
+              {t("La régénération remplace le plan et la lettre ; les cases déjà cochées sont conservées.")}
+            </p>
+          )}
         </section>
 
         {generate.isPending && (
           <div className="writing card card-pad">
             <span className="scanning-ring" />
             <div>
-              <strong>Le Rédacteur travaille…</strong>
+              <strong>{t("Le Rédacteur travaille…")}</strong>
               <p className="small muted">
                 {isJob
-                  ? "Lecture de l'offre, exigences du poste, points forts, lettre de motivation. Cela peut prendre jusqu'à une minute."
-                  : `Lecture de l'avis${file ? " et du dossier" : ""}, matrice d'exigences, plan, lettre. Cela peut prendre jusqu'à une minute.`}
+                  ? t(
+                      "Lecture de l'offre, exigences du poste, points forts, lettre de motivation. Cela peut prendre jusqu'à une minute.",
+                    )
+                  : t(
+                      "Lecture de l'avis{v}, matrice d'exigences, plan, lettre. Cela peut prendre jusqu'à une minute.",
+                      {
+                        v: file ? " " + t("et du dossier") : "",
+                      },
+                    )}
               </p>
             </div>
           </div>
@@ -330,10 +424,14 @@ export default function Prepare() {
 
         {!draft && !generate.isPending && (
           <div className="card">
-            <EmptyState icon={<ListChecks />} title="Aucun brouillon pour l'instant">
+            <EmptyState icon={<ListChecks />} title={t("Aucun brouillon pour l'instant")}>
               {isJob
-                ? "Lance le Rédacteur : il prépare les exigences du poste, ce qu'il faut réunir pour postuler, tes points forts et une lettre de motivation."
-                : "Lance le Rédacteur : il prépare la liste des pièces, la matrice d'exigences, le plan et la lettre de soumission."}
+                ? t(
+                    "Lance le Rédacteur : il prépare les exigences du poste, ce qu'il faut réunir pour postuler, tes points forts et une lettre de motivation.",
+                  )
+                : t(
+                    "Lance le Rédacteur : il prépare la liste des pièces, la matrice d'exigences, le plan et la lettre de soumission.",
+                  )}
             </EmptyState>
           </div>
         )}
@@ -343,54 +441,93 @@ export default function Prepare() {
             <div className="stack" style={{ ["--gap" as string]: "20px" }}>
               <section className="card card-pad">
                 <div className="section-row">
-                  <h2 className="card-title">{isJob ? "Exigences du poste" : "Matrice d'exigences"}</h2>
-                  <span className="badge">{draft.requirements.filter((r) => r.done).length} / {draft.requirements.length}</span>
+                  <h2 className="card-title">{isJob ? t("Exigences du poste") : t("Matrice d'exigences")}</h2>
+                  <span className="badge">
+                    {draft.requirements.filter((r) => r.done).length} / {draft.requirements.length}
+                  </span>
                 </div>
-                <CheckList items={draft.requirements} onChange={(requirements) => edit({ requirements })} grouped addLabel="Ajouter une exigence" />
+                <CheckList
+                  items={draft.requirements}
+                  onChange={(requirements) => edit({ requirements })}
+                  grouped
+                  addLabel={t("Ajouter une exigence")}
+                />
               </section>
               <section className="card card-pad">
                 <div className="section-row">
-                  <h2 className="card-title">{isJob ? "Pour postuler" : "Pièces et actions"}</h2>
-                  <span className="badge">{draft.checklist.filter((r) => r.done).length} / {draft.checklist.length}</span>
+                  <h2 className="card-title">{isJob ? t("Pour postuler") : t("Pièces et actions")}</h2>
+                  <span className="badge">
+                    {draft.checklist.filter((r) => r.done).length} / {draft.checklist.length}
+                  </span>
                 </div>
-                <CheckList items={draft.checklist} onChange={(checklist) => edit({ checklist })} addLabel="Ajouter une pièce ou une action" />
+                <CheckList
+                  items={draft.checklist}
+                  onChange={(checklist) => edit({ checklist })}
+                  addLabel={t("Ajouter une pièce ou une action")}
+                />
               </section>
             </div>
             <div className="stack" style={{ ["--gap" as string]: "20px" }}>
               <section className="card card-pad progress-card">
-                <span className="card-label">Avancement</span>
+                <span className="card-label">{t("Avancement")}</span>
                 <div className="progress-big">
                   <strong className="tnum">{progress} %</strong>
-                  <span className="muted small">{done} éléments prêts sur {total}</span>
+                  <span className="muted small">
+                    {t("{done} éléments prêts sur {total}", {
+                      done,
+                      total,
+                    })}
+                  </span>
                 </div>
                 <div className="meter-bar">
                   <span style={{ width: `${progress}%` }} />
                 </div>
                 {o.deadline_at && (
                   <p className="small muted">
-                    {isJob ? "Candidature attendue avant le" : "Dépôt attendu le"} {formatDate(o.deadline_at)}.
+                    {isJob ? t("Candidature attendue avant le") : t("Dépôt attendu le")} {formatDate(o.deadline_at)}.
                   </p>
                 )}
-                {prep.data?.method && <p className="tiny muted">Brouillon : {prep.data.method}</p>}
+                {prep.data?.method && (
+                  <p className="tiny muted">
+                    {t("Brouillon : {method}", {
+                      method: prep.data.method,
+                    })}
+                  </p>
+                )}
               </section>
               <section className="card card-pad">
-                <h2 className="card-title">{isJob ? "Tes points forts" : "Plan de la réponse"}</h2>
+                <h2 className="card-title">{isJob ? t("Tes points forts") : t("Plan de la réponse")}</h2>
                 <OutlineEditor sections={draft.outline} onChange={(outline) => edit({ outline })} />
               </section>
             </div>
             <section className="card card-pad letter-card">
               <div className="section-row">
-                <h2 className="card-title">{isJob ? "Lettre de motivation" : "Lettre de soumission"}</h2>
+                <h2 className="card-title">{isJob ? t("Lettre de motivation") : t("Lettre de soumission")}</h2>
                 <Button variant="soft" size="sm" icon={<ClipboardCopy />} onClick={copyLetter}>
-                  Copier
+                  {t("Copier")}
                 </Button>
               </div>
-              <Textarea className="letter" value={draft.letter} onChange={(e) => edit({ letter: e.target.value })} rows={22} aria-label={isJob ? "Lettre de motivation" : "Lettre de soumission"} />
-              <span className="tiny muted">{draft.letter.split(/\s+/).filter(Boolean).length} mots</span>
+              <Textarea
+                className="letter"
+                value={draft.letter}
+                onChange={(e) => edit({ letter: e.target.value })}
+                rows={22}
+                aria-label={isJob ? t("Lettre de motivation") : t("Lettre de soumission")}
+              />
+              <span className="tiny muted">
+                {t("{length} mots", {
+                  length: draft.letter.split(/\s+/).filter(Boolean).length,
+                })}
+              </span>
             </section>
             <section className="card card-pad letter-card">
-              <h2 className="card-title">Notes</h2>
-              <Textarea value={draft.notes} onChange={(e) => edit({ notes: e.target.value })} rows={4} placeholder="Contacts, questions à poser à l'émetteur, idées…" />
+              <h2 className="card-title">{t("Notes")}</h2>
+              <Textarea
+                value={draft.notes}
+                onChange={(e) => edit({ notes: e.target.value })}
+                rows={4}
+                placeholder={t("Contacts, questions à poser à l'émetteur, idées…")}
+              />
             </section>
           </div>
         )}

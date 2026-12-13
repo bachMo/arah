@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { LocaleSync } from "./components/LanguageSwitcher";
+import { initI18n, LanguageProvider } from "./i18n";
 import { ApiError } from "./lib/api";
 import { AuthProvider } from "./lib/auth";
 import { reloadForNewVersion } from "./lib/chunkReload";
@@ -26,15 +28,21 @@ const queryClient = new QueryClient({
   },
 });
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <ToastProvider>
-          <App />
-          <Analytics />
-        </ToastProvider>
-      </AuthProvider>
-    </QueryClientProvider>
-  </StrictMode>,
-);
+// La langue est chargée avant le premier affichage pour éviter un flash en français.
+void initI18n().then(() => {
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <LanguageProvider>
+          <AuthProvider>
+            <ToastProvider>
+              <LocaleSync />
+              <App />
+              <Analytics />
+            </ToastProvider>
+          </AuthProvider>
+        </LanguageProvider>
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+});

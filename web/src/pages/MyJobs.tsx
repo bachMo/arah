@@ -6,11 +6,15 @@ import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useDocumentTitle } from "../lib/hooks";
 import type { JobSubmission } from "../lib/types";
+import { t } from "../i18n";
 
 export default function MyJobs() {
-  useDocumentTitle("Mes offres");
+  useDocumentTitle(t("Mes offres"));
   const { user } = useAuth();
-  const query = useQuery({ queryKey: ["submissions"], queryFn: () => api.get<JobSubmission[]>("/jobs/submissions/mine") });
+  const query = useQuery({
+    queryKey: ["submissions"],
+    queryFn: () => api.get<JobSubmission[]>("/jobs/submissions/mine"),
+  });
   const items = query.data ?? [];
   const online = items.filter((s) => s.status === "approved");
   const reach = online.reduce((total, s) => total + s.candidates, 0);
@@ -21,24 +25,29 @@ export default function MyJobs() {
       <div className="container">
         <div className="page-head">
           <div>
-            <span className="eyebrow">Espace recruteur</span>
+            <span className="eyebrow">{t("Espace recruteur")}</span>
             <h1 className="page-title">
-              Bonjour{user?.full_name ? `, ${user.full_name.split(" ")[0]}` : ""}. <span className="serif">Tes offres.</span>
+              {t("Bonjour{v}.", {
+                v: user?.full_name ? `, ${user.full_name.split(" ")[0]}` : "",
+              })}{" "}
+              <span className="serif">{t("Tes offres.")}</span>
             </h1>
             <p className="lead">
-              Chaque offre est relue avant sa mise en ligne, puis proposée aux candidats dont le profil correspond.
+              {t(
+                "Chaque offre est relue avant sa mise en ligne, puis proposée aux candidats dont le profil correspond.",
+              )}
             </p>
           </div>
           <ButtonLink to="/publier-une-offre" variant="signal" icon={<Plus />}>
-            Publier une offre
+            {t("Publier une offre")}
           </ButtonLink>
         </div>
 
         <div className="kpis kpis-3" style={{ marginBottom: 24 }}>
           {[
-            ["Offres en ligne", online.length],
-            ["En attente de validation", pending],
-            ["Candidats atteints", reach],
+            [t("Offres en ligne"), online.length],
+            [t("En attente de validation"), pending],
+            [t("Candidats atteints"), reach],
           ].map(([label, value]) => (
             <div key={label} className="kpi kpi-plain">
               <strong className="tnum">{value}</strong>
@@ -53,14 +62,14 @@ export default function MyJobs() {
           <div className="card">
             <EmptyState
               icon={<Megaphone />}
-              title="Aucune offre pour l'instant"
+              title={t("Aucune offre pour l'instant")}
               action={
                 <ButtonLink to="/publier-une-offre" variant="signal" icon={<Plus />}>
-                  Publier ma première offre
+                  {t("Publier ma première offre")}
                 </ButtonLink>
               }
             >
-              C'est gratuit : décris le poste, Arah! le propose aux candidats qui correspondent.
+              {t("C'est gratuit : décris le poste, Arah! le propose aux candidats qui correspondent.")}
             </EmptyState>
           </div>
         ) : (

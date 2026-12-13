@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="{{ lang }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,10 +18,10 @@
       {% block content %}{% endblock %}
     </td></tr>
     <tr><td style="padding:22px 6px;font-size:12px;line-height:18px;color:#857A69;">
-      {{ app_name }} est une plateforme gratuite et open source de veille d'appels d'offres et de financements, qui vit grâce aux dons.
-      <a href="{{ public_url }}/soutenir" style="color:#857A69;">Soutenir le projet</a> ·
-      <a href="{{ github_url }}" style="color:#857A69;">Code source</a>
-      {% if unsubscribe_url %}<br><a href="{{ unsubscribe_url }}" style="color:#857A69;">Ne plus recevoir ces alertes</a> · <a href="{{ public_url }}/reglages" style="color:#857A69;">Régler mes alertes</a>{% endif %}
+      {{ _("{app_name} est une plateforme gratuite et open source de veille d'appels d'offres et de financements, qui vit grâce aux dons.", app_name=app_name) }}
+      <a href="{{ public_url }}/soutenir" style="color:#857A69;">{{ _("Soutenir le projet") }}</a> ·
+      <a href="{{ github_url }}" style="color:#857A69;">{{ _("Code source") }}</a>
+      {% if unsubscribe_url %}<br><a href="{{ unsubscribe_url }}" style="color:#857A69;">{{ _("Ne plus recevoir ces alertes") }}</a> · <a href="{{ public_url }}/reglages" style="color:#857A69;">{{ _("Régler mes alertes") }}</a>{% endif %}
     </td></tr>
   </table>
 </td></tr>

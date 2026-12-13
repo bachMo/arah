@@ -8,9 +8,10 @@ import { homePath, useAuth } from "../../lib/auth";
 import { useDocumentTitle } from "../../lib/hooks";
 import type { User } from "../../lib/types";
 import { AuthShell } from "./AuthShell";
+import { t } from "../../i18n";
 
 export default function Verify() {
-  useDocumentTitle("Confirmation de l'adresse");
+  useDocumentTitle(t("Confirmation de l'adresse"));
   const [params] = useSearchParams();
   const { setUser } = useAuth();
   const started = useRef(false);
@@ -29,29 +30,37 @@ export default function Verify() {
   return (
     <AuthShell
       title={
-        mutation.isSuccess ? "Adresse confirmée" : mutation.isError || !token ? "Lien de confirmation invalide" : "Confirmation en cours"
+        mutation.isSuccess
+          ? t("Adresse confirmée")
+          : mutation.isError || !token
+            ? t("Lien de confirmation invalide")
+            : t("Confirmation en cours")
       }
     >
       {mutation.isPending && (
         <div className="row">
-          <span className="spinner" /> Vérification du lien…
+          <span className="spinner" /> {t("Vérification du lien…")}
         </div>
       )}
       {mutation.isSuccess && (
         <div className="stack">
           <Notice tone="success" icon={<CheckCircle2 />}>
-            C'est tout bon : tu recevras désormais tes alertes par e-mail.
+            {t("C'est tout bon : tu recevras désormais tes alertes par e-mail.")}
           </Notice>
           <ButtonLink to={homePath(mutation.data)} variant="signal">
-            Continuer
+            {t("Continuer")}
           </ButtonLink>
         </div>
       )}
       {(mutation.isError || !token) && (
         <div className="stack">
-          <Notice tone="error">{token ? errorMessage(mutation.error) : "Ce lien est incomplet."}</Notice>
+          <Notice tone="error">{token ? errorMessage(mutation.error) : t("Ce lien est incomplet.")}</Notice>
           <p className="small muted">
-            Connecte-toi puis demande un nouveau lien depuis tes <Link className="link" to="/reglages">réglages</Link>.
+            {t("Connecte-toi puis demande un nouveau lien depuis tes")}{" "}
+            <Link className="link" to="/reglages">
+              {t("réglages")}
+            </Link>
+            .
           </p>
         </div>
       )}

@@ -17,6 +17,7 @@ from app.agent.pipeline import match_user
 from app.api.deps import SessionDep, admin_user, current_user
 from app.core.config import get_settings
 from app.core.db import SessionLocal, utcnow
+from app.core.i18n import tr
 from app.core.ratelimit import RateLimit
 from app.core.text import fingerprint
 from app.llm.service import LLMService
@@ -127,9 +128,9 @@ class ReviewIn(BaseModel):
     note: str = Field(default="", max_length=1000)
 
 
-async def _notify(to: str, subject: str, **context: object) -> None:
+async def _notify(to: str, subject: str, locale: str | None = None, **context: object) -> None:
     try:
-        await send_email(to, subject, "submission", **context)
+        await send_email(to, subject, "submission", locale=locale, **context)
     except Exception:
         log.exception("Notification d'offre d'emploi impossible")
 
@@ -324,15 +325,22 @@ async def review_submission(
     if owner is not None:
         approved = submission.status == SubmissionStatus.approved
         base = settings.public_url.rstrip("/")
+        lang = owner.locale
+        headline = tr(lang, "Ton offre est en ligne" if approved else "Ton offre n'a pas été publiée")
         background.add_task(
             _notify,
             owner.email,
-            "Ton offre est en ligne" if approved else "Ton offre n'a pas été publiée",
-            headline="Ton offre est en ligne" if approved else "Ton offre n'a pas été publiée",
+            headline,
+            locale=lang,
+            headline=headline,
             intro=(
-                f"Ton offre a été validée : elle est visible sur {settings.app_name} et proposée aux profils qui lui correspondent."
+                tr(
+                    lang,
+                    "Ton offre a été validée : elle est visible sur {app_name} et proposée aux profils qui lui correspondent.",
+                    app_name=settings.app_name,
+                )
                 if approved
-                else "Après relecture, ton offre n'a pas été publiée."
+                else tr(lang, "Après relecture, ton offre n'a pas été publiée.")
             ),
             job_title=submission.title,
             company=submission.company,
@@ -340,6 +348,6 @@ async def review_submission(
             action_url=f"{base}/offre/{submission.opportunity_id}"
             if approved
             else f"{base}/publier-une-offre",
-            action_label="Voir l'offre" if approved else "Proposer une nouvelle offre",
+            action_label=tr(lang, "Voir l'offre" if approved else "Proposer une nouvelle offre"),
         )
     return submission

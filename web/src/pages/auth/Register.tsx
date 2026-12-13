@@ -8,6 +8,7 @@ import { useConfig, useDocumentTitle } from "../../lib/hooks";
 import { safeNext } from "../../lib/safeRedirect";
 import type { User } from "../../lib/types";
 import { AuthShell, GoogleButton, OrDivider } from "./AuthShell";
+import { getLang, t } from "../../i18n";
 
 function strength(password: string): { score: number; label: string } {
   let score = 0;
@@ -15,11 +16,11 @@ function strength(password: string): { score: number; label: string } {
   if (password.length >= 12) score++;
   if (/[a-zA-Z]/.test(password) && /\d/.test(password)) score++;
   if (/[^a-zA-Z0-9]/.test(password)) score++;
-  return { score, label: ["Trop court", "Faible", "Correct", "Solide", "Excellent"][score] };
+  return { score, label: [t("Trop court"), t("Faible"), t("Correct"), t("Solide"), t("Excellent")][score] };
 }
 
 export default function Register() {
-  useDocumentTitle("Créer mon radar");
+  useDocumentTitle(t("Créer mon radar"));
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { setUser } = useAuth();
@@ -28,7 +29,7 @@ export default function Register() {
   const [accepted, setAccepted] = useState(false);
 
   const mutation = useMutation({
-    mutationFn: () => api.post<User>("/auth/register", form),
+    mutationFn: () => api.post<User>("/auth/register", { ...form, locale: getLang() }),
     onSuccess: (user) => {
       setUser(user);
       navigate(safeNext(params.get("suite")) ?? "/bienvenue", { replace: true });
@@ -43,7 +44,7 @@ export default function Register() {
   };
 
   return (
-    <AuthShell title="Crée ton radar" subtitle="Gratuit, sans carte bancaire, pour toujours.">
+    <AuthShell title={t("Crée ton radar")} subtitle={t("Gratuit, sans carte bancaire, pour toujours.")}>
       {config?.google_enabled && (
         <>
           <GoogleButton />
@@ -51,38 +52,75 @@ export default function Register() {
         </>
       )}
       <form className="stack" onSubmit={submit} noValidate>
-        <Field label="Ton nom ou celui de ta structure" htmlFor="name">
-          <Input id="name" autoComplete="name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
+        <Field label={t("Ton nom ou celui de ta structure")} htmlFor="name">
+          <Input
+            id="name"
+            autoComplete="name"
+            value={form.full_name}
+            onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+          />
         </Field>
-        <Field label="Adresse e-mail" htmlFor="email" error={fields.email} hint="C'est là que l'agent t'enverra tes alertes.">
-          <Input id="email" type="email" autoComplete="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+        <Field
+          label={t("Adresse e-mail")}
+          htmlFor="email"
+          error={fields.email}
+          hint={t("C'est là que l'agent t'enverra tes alertes.")}
+        >
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            required
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+          />
         </Field>
-        <Field label="Mot de passe" htmlFor="password" error={fields.password}>
-          <Input id="password" type="password" autoComplete="new-password" required minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+        <Field label={t("Mot de passe")} htmlFor="password" error={fields.password}>
+          <Input
+            id="password"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={8}
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+          />
           {form.password && (
             <div className="strength" data-score={pwd.score}>
               <span />
               <span />
               <span />
               <span />
-              <em>{pwd.label}</em>
+              <em>{t(pwd.label)}</em>
             </div>
           )}
         </Field>
         <label className="check-line">
           <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
           <span>
-            J'accepte les <Link to="/conditions" className="link">conditions d'utilisation</Link> et la{" "}
-            <Link to="/confidentialite" className="link">politique de confidentialité</Link>.
+            {t("J'accepte les")}{" "}
+            <Link to="/conditions" className="link">
+              {t("conditions d'utilisation")}
+            </Link>{" "}
+            {t("et la")}{" "}
+            <Link to="/confidentialite" className="link">
+              {t("politique de confidentialité")}
+            </Link>
+            .
           </span>
         </label>
-        {mutation.isError && !Object.keys(fields).length && <Notice tone="error">{errorMessage(mutation.error)}</Notice>}
+        {mutation.isError && !Object.keys(fields).length && (
+          <Notice tone="error">{errorMessage(mutation.error)}</Notice>
+        )}
         <Button type="submit" variant="signal" size="lg" block loading={mutation.isPending} disabled={!accepted}>
-          Créer mon radar
+          {t("Créer mon radar")}
         </Button>
       </form>
       <p className="auth-switch">
-        Déjà inscrit ? <Link to="/connexion" className="link">Se connecter</Link>
+        {t("Déjà inscrit ?")}{" "}
+        <Link to="/connexion" className="link">
+          {t("Se connecter")}
+        </Link>
       </p>
     </AuthShell>
   );

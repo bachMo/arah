@@ -7,20 +7,28 @@ import { useTaxonomy } from "../lib/hooks";
 import { useToast } from "../lib/toast";
 import type { JobSubmission } from "../lib/types";
 import { Button, Textarea } from "./ui";
+import { t } from "../i18n";
 
 /** File de validation des offres d'emploi proposées par les recruteurs. */
 export function SubmissionQueue() {
-  const query = useQuery({ queryKey: ["admin", "submissions"], queryFn: () => api.get<JobSubmission[]>("/admin/submissions") });
+  const query = useQuery({
+    queryKey: ["admin", "submissions"],
+    queryFn: () => api.get<JobSubmission[]>("/admin/submissions"),
+  });
   const items = query.data ?? [];
   return (
     <section className="card card-pad" style={{ marginBottom: 20 }}>
       <div className="row" style={{ justifyContent: "space-between", gap: 12 }}>
-        <h2 className="card-title">Offres d'emploi à valider</h2>
-        <span className={`badge ${items.length ? "badge-sun" : "badge-outline"}`}>{items.length} en attente</span>
+        <h2 className="card-title">{t("Offres d'emploi à valider")}</h2>
+        <span className={`badge ${items.length ? "badge-sun" : "badge-outline"}`}>
+          {t("{length} en attente", {
+            length: items.length,
+          })}
+        </span>
       </div>
       {items.length === 0 ? (
         <p className="small muted" style={{ marginTop: 10 }}>
-          Aucune offre en attente. Les recruteurs proposent leurs offres depuis la page « Publier une offre ».
+          {t("Aucune offre en attente. Les recruteurs proposent leurs offres depuis la page « Publier une offre ».")}
         </p>
       ) : (
         <ul className="review-list">
@@ -42,9 +50,10 @@ function ReviewItem({ submission: s }: { submission: JobSubmission }) {
   const [note, setNote] = useState("");
 
   const review = useMutation({
-    mutationFn: (decision: "approve" | "reject") => api.post<JobSubmission>(`/admin/submissions/${s.id}`, { decision, note }),
+    mutationFn: (decision: "approve" | "reject") =>
+      api.post<JobSubmission>(`/admin/submissions/${s.id}`, { decision, note }),
     onSuccess: (r) => {
-      toast.show(r.status === "approved" ? "Offre publiée" : "Offre refusée");
+      toast.show(r.status === "approved" ? t("Offre publiée") : t("Offre refusée"));
       queryClient.invalidateQueries({ queryKey: ["admin"] });
     },
     onError: (e) => toast.show(errorMessage(e), "error"),
@@ -56,19 +65,27 @@ function ReviewItem({ submission: s }: { submission: JobSubmission }) {
         <div>
           <strong>{s.title}</strong>
           <span className="small muted">
-            {s.company} · {labels.contract[s.contract_type] ?? s.contract_type}
-            {s.experience_level ? ` · ${labels.level[s.experience_level] ?? s.experience_level}` : ""} · reçue le {formatDate(s.created_at)}
+            {t("{company} · {v}{v2} · reçue le {date}", {
+              company: s.company,
+              v: labels.contract[s.contract_type] ?? s.contract_type,
+              v2: s.experience_level ? ` · ${labels.level[s.experience_level] ?? s.experience_level}` : "",
+              date: formatDate(s.created_at),
+            })}
           </span>
           <span className="small muted review-meta">
             <MapPin /> {[s.location, labels.country[s.country] ?? s.country].filter(Boolean).join(", ")}
-            {s.remote ? " · télétravail possible" : ""}
-            {s.deadline_at ? ` · jusqu'au ${formatDate(s.deadline_at)}` : ""}
+            {s.remote ? t(" · télétravail possible") : ""}
+            {s.deadline_at
+              ? t(" · jusqu'au {date}", {
+                  date: formatDate(s.deadline_at),
+                })
+              : ""}
           </span>
         </div>
       </div>
       <p className={`review-desc ${open ? "is-open" : ""}`}>{s.description}</p>
       <button type="button" className="link small" onClick={() => setOpen((v) => !v)}>
-        {open ? "Réduire" : "Lire toute l'offre"}
+        {open ? t("Réduire") : t("Lire toute l'offre")}
       </button>
       <div className="review-apply small">
         {s.apply_url && (
@@ -88,27 +105,32 @@ function ReviewItem({ submission: s }: { submission: JobSubmission }) {
           onChange={(e) => setNote(e.target.value)}
           rows={2}
           maxLength={1000}
-          placeholder="Motif envoyé au recruteur (facultatif) : offre incomplète, frais demandés aux candidats…"
-          aria-label="Motif du refus"
+          placeholder={t("Motif envoyé au recruteur (facultatif) : offre incomplète, frais demandés aux candidats…")}
+          aria-label={t("Motif du refus")}
         />
       )}
       <div className="review-actions">
         {rejecting ? (
           <>
             <Button variant="ghost" onClick={() => setRejecting(false)}>
-              Annuler
+              {t("Annuler")}
             </Button>
             <Button variant="soft" icon={<X />} loading={review.isPending} onClick={() => review.mutate("reject")}>
-              Confirmer le refus
+              {t("Confirmer le refus")}
             </Button>
           </>
         ) : (
           <>
             <Button variant="ghost" icon={<X />} onClick={() => setRejecting(true)}>
-              Refuser
+              {t("Refuser")}
             </Button>
-            <Button variant="signal" icon={<Check />} loading={review.isPending} onClick={() => review.mutate("approve")}>
-              Publier
+            <Button
+              variant="signal"
+              icon={<Check />}
+              loading={review.isPending}
+              onClick={() => review.mutate("approve")}
+            >
+              {t("Publier")}
             </Button>
           </>
         )}

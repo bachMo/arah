@@ -23,7 +23,15 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { DeadlineBadge, JobBadges, KindBadge, OpportunityCard, placeLabel, ScoreRing, STATUS_LABELS } from "../components/Opportunity";
+import {
+  DeadlineBadge,
+  JobBadges,
+  KindBadge,
+  OpportunityCard,
+  placeLabel,
+  ScoreRing,
+  STATUS_LABELS,
+} from "../components/Opportunity";
 import { OfferText } from "../components/OfferText";
 import { Button, ButtonLink, EmptyState, Skeleton } from "../components/ui";
 import { api, ApiError, errorMessage } from "../lib/api";
@@ -32,6 +40,8 @@ import { daysLeft, formatDate, formatMoney } from "../lib/format";
 import { useDocumentTitle, useTaxonomy } from "../lib/hooks";
 import { useToast } from "../lib/toast";
 import type { MatchStatus, Opportunity, OpportunityDetail } from "../lib/types";
+import { t } from "../i18n";
+import { translateGenerated } from "../i18n/generated";
 
 const STATUS_FLOW: MatchStatus[] = ["interested", "preparing", "submitted", "won", "lost"];
 
@@ -53,17 +63,24 @@ export default function OpportunityPage() {
     queryFn: () => api.get<Opportunity[]>(`/opportunities/${id}/similar`),
     enabled: query.isSuccess,
   });
-  useDocumentTitle(query.data?.title ?? "Offre");
+  useDocumentTitle(query.data?.title ?? t("Offre"));
 
   const mutation = useMutation({
     mutationFn: (body: { status?: MatchStatus; feedback?: "relevant" | "not_relevant" | "none" }) =>
       api.patch<Opportunity>(`/radar/${id}`, body),
     onSuccess: (updated, body) => {
-      queryClient.setQueryData<OpportunityDetail>(["opportunity", id, user?.id], (old) => (old ? { ...old, match: updated.match } : old));
+      queryClient.setQueryData<OpportunityDetail>(["opportunity", id, user?.id], (old) =>
+        old ? { ...old, match: updated.match } : old,
+      );
       queryClient.invalidateQueries({ queryKey: ["radar"] });
-      if (body.status) toast.show(`Statut : ${STATUS_LABELS[body.status]}`);
-      else if (body.feedback === "relevant") toast.show("Noté. L'agent te proposera plus d'offres de ce genre.");
-      else if (body.feedback === "not_relevant") toast.show("Noté. L'agent en tiendra compte.");
+      if (body.status)
+        toast.show(
+          t("Statut : {v}", {
+            v: t(STATUS_LABELS[body.status]),
+          }),
+        );
+      else if (body.feedback === "relevant") toast.show(t("Noté. L'agent te proposera plus d'offres de ce genre."));
+      else if (body.feedback === "not_relevant") toast.show(t("Noté. L'agent en tiendra compte."));
     },
     onError: (e) => toast.show(errorMessage(e), "error"),
   });
@@ -85,10 +102,10 @@ export default function OpportunityPage() {
       <div className="page container">
         <EmptyState
           as="h1"
-          title={notFound ? "Cette offre n'existe plus" : "Impossible de charger cette offre"}
-          action={<ButtonLink to="/explorer">Voir les autres offres</ButtonLink>}
+          title={notFound ? t("Cette offre n'existe plus") : t("Impossible de charger cette offre")}
+          action={<ButtonLink to="/explorer">{t("Voir les autres offres")}</ButtonLink>}
         >
-          {notFound ? "Elle a peut-être été retirée par son émetteur." : errorMessage(query.error)}
+          {notFound ? t("Elle a peut-être été retirée par son émetteur.") : errorMessage(query.error)}
         </EmptyState>
       </div>
     );
@@ -105,17 +122,21 @@ export default function OpportunityPage() {
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      toast.show("Lien copié");
+      toast.show(t("Lien copié"));
     } catch {
-      toast.show("Copie impossible sur ce navigateur", "error");
+      toast.show(t("Copie impossible sur ce navigateur"), "error");
     }
   };
 
   return (
     <div className="page">
       <div className="container">
-        <button type="button" className="back-link" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/explorer"))}>
-          <ArrowLeft /> Retour
+        <button
+          type="button"
+          className="back-link"
+          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/explorer"))}
+        >
+          <ArrowLeft /> {t("Retour")}
         </button>
 
         <div className="detail-grid">
@@ -124,7 +145,7 @@ export default function OpportunityPage() {
               <KindBadge kind={o.kind} />
               {isJob && <JobBadges contract={o.contract_type} remote={o.remote} />}
               <DeadlineBadge deadline={o.deadline_at} />
-              {o.is_demo && <span className="badge badge-outline">Donnée de démonstration</span>}
+              {o.is_demo && <span className="badge badge-outline">{t("Donnée de démonstration")}</span>}
               {o.sectors.map((s) => (
                 <span key={s} className="badge badge-outline">
                   {labels.sector[s] ?? s}
@@ -136,53 +157,53 @@ export default function OpportunityPage() {
             <dl className="facts">
               <div>
                 <dt>
-                  <Building2 /> {isJob ? "Employeur" : "Émetteur"}
+                  <Building2 /> {isJob ? t("Employeur") : t("Émetteur")}
                 </dt>
-                <dd>{o.issuer || "Non précisé"}</dd>
+                <dd>{o.issuer || t("Non précisé")}</dd>
               </div>
               <div>
                 <dt>
-                  <MapPin /> {isJob ? "Lieu" : "Pays"}
+                  <MapPin /> {isJob ? t("Lieu") : t("Pays")}
                 </dt>
                 <dd>
-                  {placeLabel(o, labels.country) || "Non précisé"}
-                  {isJob && o.remote ? " · télétravail possible" : ""}
+                  {placeLabel(o, labels.country) || t("Non précisé")}
+                  {isJob && o.remote ? t(" · télétravail possible") : ""}
                 </dd>
               </div>
               {isJob ? (
                 <div>
                   <dt>
-                    <BriefcaseBusiness /> Contrat
+                    <BriefcaseBusiness /> {t("Contrat")}
                   </dt>
                   <dd>
-                    {o.contract_type ? labels.contract[o.contract_type] ?? o.contract_type : "Non précisé"}
+                    {o.contract_type ? (labels.contract[o.contract_type] ?? o.contract_type) : t("Non précisé")}
                     {o.experience_level ? ` · ${labels.level[o.experience_level] ?? o.experience_level}` : ""}
                   </dd>
                 </div>
               ) : (
                 <div>
                   <dt>
-                    <Coins /> Montant
+                    <Coins /> {t("Montant")}
                   </dt>
                   <dd>{formatMoney(o.budget_amount, o.budget_currency, o.budget_xof)}</dd>
                 </div>
               )}
               <div>
                 <dt>
-                  <CalendarClock /> Date limite
+                  <CalendarClock /> {t("Date limite")}
                 </dt>
-                <dd>{o.deadline_at ? formatDate(o.deadline_at) : "Non précisée"}</dd>
+                <dd>{o.deadline_at ? formatDate(o.deadline_at) : t("Non précisée")}</dd>
               </div>
             </dl>
 
             <section className="detail-section">
-              <h2>En bref</h2>
-              <p className="detail-summary">{o.summary || "Résumé indisponible."}</p>
+              <h2>{t("En bref")}</h2>
+              <p className="detail-summary">{o.summary || t("Résumé indisponible.")}</p>
             </section>
 
             {isJob && o.apply_info && (
               <section className="detail-section">
-                <h2>Comment postuler</h2>
+                <h2>{t("Comment postuler")}</h2>
                 <div className="apply-box">
                   <Send />
                   <OfferText text={o.apply_info} />
@@ -192,11 +213,11 @@ export default function OpportunityPage() {
 
             {!isJob && o.documents_required.length > 0 && (
               <section className="detail-section">
-                <h2>Pièces à fournir</h2>
+                <h2>{t("Pièces à fournir")}</h2>
                 <ul className="doc-list">
                   {o.documents_required.map((d) => (
                     <li key={d}>
-                      <FileCheck2 /> {d}
+                      <FileCheck2 /> {t(d)}
                     </li>
                   ))}
                 </ul>
@@ -205,7 +226,7 @@ export default function OpportunityPage() {
 
             {o.eligibility.length > 0 && (
               <section className="detail-section">
-                <h2>Conditions d'éligibilité</h2>
+                <h2>{t("Conditions d'éligibilité")}</h2>
                 <ul className="bullets">
                   {o.eligibility.map((e) => (
                     <li key={e}>{e}</li>
@@ -216,10 +237,8 @@ export default function OpportunityPage() {
 
             {o.description && (
               <section className="detail-section">
-                <h2>{isJob ? "Texte complet de l'offre" : "Texte complet de l'avis"}</h2>
-                {expanded && (
-                  <OfferText id="full-text" className="detail-description" text={o.description} />
-                )}
+                <h2>{isJob ? t("Texte complet de l'offre") : t("Texte complet de l'avis")}</h2>
+                {expanded && <OfferText id="full-text" className="detail-description" text={o.description} />}
                 <Button
                   variant="ghost"
                   size="sm"
@@ -229,7 +248,11 @@ export default function OpportunityPage() {
                   icon={<ChevronDown className={clsx("chev", expanded && "is-open")} />}
                   onClick={() => setExpanded((v) => !v)}
                 >
-                  {expanded ? "Masquer le texte" : isJob ? "Voir le texte de l'offre en entier" : "Voir le texte de l'avis en entier"}
+                  {expanded
+                    ? t("Masquer le texte")
+                    : isJob
+                      ? t("Voir le texte de l'offre en entier")
+                      : t("Voir le texte de l'avis en entier")}
                 </Button>
               </section>
             )}
@@ -237,13 +260,24 @@ export default function OpportunityPage() {
             <div className="source-line">
               <FileText />
               <span>
-                Source : <strong>{o.source.name}</strong>
-                {o.published_at && <> · publiée le {formatDate(o.published_at)}</>} · fiche préparée par{" "}
-                {o.enrichment_method || "l'agent"}
+                {t("Source :")} <strong>{o.source.name}</strong>
+                {o.published_at && (
+                  <>
+                    {" "}
+                    {t("· publiée le {date}", {
+                      date: formatDate(o.published_at),
+                    })}
+                  </>
+                )}{" "}
+                {t("· fiche préparée par {v}", {
+                  v: o.enrichment_method || t("l'agent"),
+                })}
               </span>
             </div>
             <p className="tiny muted" style={{ marginTop: 8 }}>
-              Cette fiche est un résumé automatique. Vérifie toujours les conditions dans l'avis original avant de déposer.
+              {t(
+                "Cette fiche est un résumé automatique. Vérifie toujours les conditions dans l'avis original avant de déposer.",
+              )}
             </p>
           </article>
 
@@ -254,23 +288,28 @@ export default function OpportunityPage() {
                   <div className="side-score">
                     <ScoreRing score={match.score} size={84} stroke={7} />
                     <div>
-                      <span className="card-label">Adéquation avec ton profil</span>
+                      <span className="card-label">{t("Adéquation avec ton profil")}</span>
                       <p className="small muted" style={{ marginTop: 4 }}>
-                        Calcul : {match.method}
+                        {t("Calcul : {method}", {
+                          method: match.method,
+                        })}
                       </p>
                     </div>
                   </div>
                   <ul className="reasons">
                     {match.reasons.map((r) => (
-                      <li key={r}>{r}</li>
+                      <li key={r}>{translateGenerated(r)}</li>
                     ))}
                   </ul>
                   {match.criteria.length > 0 && (
                     <div className="criteria">
                       {match.criteria.map((c) => (
-                        <div key={c.label} className={clsx("criterion", c.met === true && "ok", c.met === false && "ko")}>
+                        <div
+                          key={c.label}
+                          className={clsx("criterion", c.met === true && "ok", c.met === false && "ko")}
+                        >
                           {c.met === true ? <Check /> : c.met === false ? <X /> : <HelpCircle />}
-                          <span>{c.label}</span>
+                          <span>{t(c.label)}</span>
                         </div>
                       ))}
                     </div>
@@ -279,7 +318,7 @@ export default function OpportunityPage() {
                     <div className="risks">
                       {match.risks.map((r) => (
                         <div key={r}>
-                          <AlertTriangle /> {r}
+                          <AlertTriangle /> {translateGenerated(r)}
                         </div>
                       ))}
                     </div>
@@ -287,24 +326,30 @@ export default function OpportunityPage() {
                 </>
               ) : user ? (
                 <div className="stack" style={{ ["--gap" as string]: "10px" }}>
-                  <span className="card-label">Adéquation</span>
+                  <span className="card-label">{t("Adéquation")}</span>
                   <p className="small muted">
-                    Cette offre n'est pas dans ton radar. Marque-la « Intéressé » pour la suivre et obtenir son score.
+                    {t(
+                      "Cette offre n'est pas dans ton radar. Marque-la « Intéressé » pour la suivre et obtenir son score.",
+                    )}
                   </p>
                 </div>
               ) : (
                 <div className="stack" style={{ ["--gap" as string]: "12px" }}>
-                  <span className="card-label">Est-ce pour toi ?</span>
+                  <span className="card-label">{t("Est-ce pour toi ?")}</span>
                   <p className="small" style={{ color: "var(--ink-2)" }}>
                     {isJob
-                      ? "Crée ton radar gratuit : l'agent calcule ton score d'adéquation avec ce poste et t'aide à préparer ta candidature."
-                      : "Crée ton radar gratuit : l'agent calcule ton score d'adéquation, t'explique pourquoi et t'aide à préparer la réponse."}
+                      ? t(
+                          "Crée ton radar gratuit : l'agent calcule ton score d'adéquation avec ce poste et t'aide à préparer ta candidature.",
+                        )
+                      : t(
+                          "Crée ton radar gratuit : l'agent calcule ton score d'adéquation, t'explique pourquoi et t'aide à préparer la réponse.",
+                        )}
                   </p>
                   <ButtonLink to="/inscription" variant="signal" className="btn-block">
-                    Créer mon radar
+                    {t("Créer mon radar")}
                   </ButtonLink>
                   <ButtonLink to={`/connexion?suite=/offre/${o.id}`} variant="ghost" className="btn-block">
-                    J'ai déjà un compte
+                    {t("J'ai déjà un compte")}
                   </ButtonLink>
                 </div>
               )}
@@ -312,7 +357,7 @@ export default function OpportunityPage() {
               {user && !isRecruiter && (
                 <>
                   <hr className="divider" style={{ margin: "20px 0" }} />
-                  <span className="card-label">Où en es-tu ?</span>
+                  <span className="card-label">{t("Où en es-tu ?")}</span>
                   <div className="status-picker">
                     {STATUS_FLOW.map((s) => (
                       <button
@@ -323,7 +368,7 @@ export default function OpportunityPage() {
                         disabled={mutation.isPending}
                         onClick={() => mutation.mutate({ status: s })}
                       >
-                        {STATUS_LABELS[s]}
+                        {t(STATUS_LABELS[s])}
                       </button>
                     ))}
                   </div>
@@ -331,16 +376,20 @@ export default function OpportunityPage() {
                     <button
                       type="button"
                       className={clsx("feedback-btn", match?.feedback === "relevant" && "is-good")}
-                      onClick={() => mutation.mutate({ feedback: match?.feedback === "relevant" ? "none" : "relevant" })}
+                      onClick={() =>
+                        mutation.mutate({ feedback: match?.feedback === "relevant" ? "none" : "relevant" })
+                      }
                     >
-                      <ThumbsUp /> Pertinent
+                      <ThumbsUp /> {t("Pertinent")}
                     </button>
                     <button
                       type="button"
                       className={clsx("feedback-btn", match?.feedback === "not_relevant" && "is-bad")}
-                      onClick={() => mutation.mutate({ feedback: match?.feedback === "not_relevant" ? "none" : "not_relevant" })}
+                      onClick={() =>
+                        mutation.mutate({ feedback: match?.feedback === "not_relevant" ? "none" : "not_relevant" })
+                      }
                     >
-                      <ThumbsDown /> Pas pour moi
+                      <ThumbsDown /> {t("Pas pour moi")}
                     </button>
                   </div>
                   <ButtonLink
@@ -351,7 +400,11 @@ export default function OpportunityPage() {
                     style={{ marginTop: 16 }}
                     aria-disabled={closed}
                   >
-                    {o.has_preparation ? "Reprendre ma préparation" : isJob ? "Aide-moi à postuler" : "Aide-moi à répondre"}
+                    {o.has_preparation
+                      ? t("Reprendre ma préparation")
+                      : isJob
+                        ? t("Aide-moi à postuler")
+                        : t("Aide-moi à répondre")}
                   </ButtonLink>
                 </>
               )}
@@ -359,11 +412,11 @@ export default function OpportunityPage() {
               <div className="side-links">
                 {o.url && (
                   <a className="btn btn-ghost btn-block" href={o.url} target="_blank" rel="noreferrer noopener">
-                    <ExternalLink /> {isJob ? "Voir l'offre originale" : "Voir l'avis original"}
+                    <ExternalLink /> {isJob ? t("Voir l'offre originale") : t("Voir l'avis original")}
                   </a>
                 )}
                 <Button variant="soft" block icon={<Link2 />} onClick={copyLink}>
-                  Copier le lien
+                  {t("Copier le lien")}
                 </Button>
               </div>
             </div>
@@ -372,7 +425,7 @@ export default function OpportunityPage() {
 
         {similar.data && similar.data.length > 0 && (
           <section className="similar">
-            <h2 className="section-subtitle">Offres similaires</h2>
+            <h2 className="section-subtitle">{t("Offres similaires")}</h2>
             <div className="opp-list">
               {similar.data.map((s) => (
                 <OpportunityCard key={s.id} opportunity={s} compact />
@@ -381,7 +434,11 @@ export default function OpportunityPage() {
           </section>
         )}
         <p className="tiny muted" style={{ marginTop: 32 }}>
-          Une erreur dans cette fiche ? <Link className="link" to="/a-propos">Signale-la</Link>.
+          {t("Une erreur dans cette fiche ?")}{" "}
+          <Link className="link" to="/a-propos">
+            {t("Signale-la")}
+          </Link>
+          .
         </p>
       </div>
     </div>

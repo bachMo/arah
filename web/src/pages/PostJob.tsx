@@ -9,6 +9,7 @@ import { useAuth } from "../lib/auth";
 import { useDocumentTitle, useTaxonomy } from "../lib/hooks";
 import { useToast } from "../lib/toast";
 import type { JobSubmission, Profile } from "../lib/types";
+import { t } from "../i18n";
 
 type Form = {
   title: string;
@@ -40,9 +41,8 @@ const EMPTY: Form = {
   deadline: "",
 };
 
-
 export default function PostJob() {
-  useDocumentTitle("Publier une offre d'emploi");
+  useDocumentTitle(t("Publier une offre d'emploi"));
   const { user } = useAuth();
 
   return (
@@ -50,13 +50,14 @@ export default function PostJob() {
       <div className="container container-narrow">
         <div className="page-head">
           <div>
-            <span className="eyebrow">Recruteurs</span>
+            <span className="eyebrow">{t("Recruteurs")}</span>
             <h1 className="page-title">
-              Publie ton offre, <span className="serif">gratuitement.</span>
+              {t("Publie ton offre,")} <span className="serif">{t("gratuitement.")}</span>
             </h1>
             <p className="lead">
-              Arah! la propose directement aux candidats dont le profil correspond : métier, compétences, contrat, niveau,
-              lieu. Chaque offre est relue avant sa mise en ligne.
+              {t(
+                "Arah! la propose directement aux candidats dont le profil correspond : métier, compétences, contrat, niveau, lieu. Chaque offre est relue avant sa mise en ligne.",
+              )}
             </p>
           </div>
         </div>
@@ -64,13 +65,17 @@ export default function PostJob() {
           <SubmissionForm verified={user.is_verified} email={user.email} />
         ) : (
           <div className="card card-pad stack">
-            <p>Pour publier une offre, crée ton compte gratuit ou connecte-toi. Il sert aussi à suivre la validation de tes offres.</p>
+            <p>
+              {t(
+                "Pour publier une offre, crée ton compte gratuit ou connecte-toi. Il sert aussi à suivre la validation de tes offres.",
+              )}
+            </p>
             <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
               <ButtonLink to="/inscription?suite=/publier-une-offre" variant="signal">
-                Créer mon compte
+                {t("Créer mon compte")}
               </ButtonLink>
               <ButtonLink to="/connexion?suite=/publier-une-offre" variant="ghost">
-                J'ai déjà un compte
+                {t("J'ai déjà un compte")}
               </ButtonLink>
             </div>
           </div>
@@ -88,7 +93,10 @@ function SubmissionForm({ verified, email }: { verified: boolean; email: string 
   const [sent, setSent] = useState(false);
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value }));
 
-  const mine = useQuery({ queryKey: ["submissions"], queryFn: () => api.get<JobSubmission[]>("/jobs/submissions/mine") });
+  const mine = useQuery({
+    queryKey: ["submissions"],
+    queryFn: () => api.get<JobSubmission[]>("/jobs/submissions/mine"),
+  });
   const profile = useQuery({ queryKey: ["profile"], queryFn: () => api.get<Profile | null>("/profile") });
   const prefilled = useRef(false);
   const fromProfile = (p: Profile | null | undefined): Partial<Form> => {
@@ -113,7 +121,7 @@ function SubmissionForm({ verified, email }: { verified: boolean; email: string 
       setSent(true);
       setForm({ ...EMPTY, apply_email: email, ...fromProfile(profile.data) });
       queryClient.invalidateQueries({ queryKey: ["submissions"] });
-      toast.show("Offre envoyée. Tu recevras un e-mail dès qu'elle sera validée.");
+      toast.show(t("Offre envoyée. Tu recevras un e-mail dès qu'elle sera validée."));
       window.scrollTo({ top: 0, behavior: "smooth" });
     },
   });
@@ -128,41 +136,55 @@ function SubmissionForm({ verified, email }: { verified: boolean; email: string 
     <>
       {sent && (
         <Notice tone="success" icon={<CheckCircle2 />}>
-          Ton offre est bien reçue. Elle sera relue puis publiée, et tu recevras un e-mail à chaque étape.
+          {t("Ton offre est bien reçue. Elle sera relue puis publiée, et tu recevras un e-mail à chaque étape.")}
         </Notice>
       )}
       {!verified && (
         <Notice tone="info" icon={<MailWarning />}>
-          Confirme ton adresse e-mail (lien envoyé à <strong>{email}</strong>) pour pouvoir publier une offre.
+          {t("Confirme ton adresse e-mail (lien envoyé à")} <strong>{email}</strong>
+          {t(") pour pouvoir publier une offre.")}
         </Notice>
       )}
 
       <form className="card card-pad profile-form" onSubmit={onSubmit}>
         <div className="form-grid">
-          <Field label="Intitulé du poste" htmlFor="title" error={errors.title}>
-            <Input id="title" value={form.title} onChange={(e) => set("title", e.target.value)} placeholder="Ex. Comptable confirmé·e" required maxLength={300} />
+          <Field label={t("Intitulé du poste")} htmlFor="title" error={errors.title}>
+            <Input
+              id="title"
+              value={form.title}
+              onChange={(e) => set("title", e.target.value)}
+              placeholder={t("Ex. Comptable confirmé·e")}
+              required
+              maxLength={300}
+            />
           </Field>
-          <Field label="Entreprise ou organisation" htmlFor="company" error={errors.company}>
-            <Input id="company" value={form.company} onChange={(e) => set("company", e.target.value)} required maxLength={200} />
+          <Field label={t("Entreprise ou organisation")} htmlFor="company" error={errors.company}>
+            <Input
+              id="company"
+              value={form.company}
+              onChange={(e) => set("company", e.target.value)}
+              required
+              maxLength={200}
+            />
           </Field>
         </div>
 
         <div className="form-grid">
-          <Field label="Contrat" htmlFor="contract" error={errors.contract_type}>
+          <Field label={t("Contrat")} htmlFor="contract" error={errors.contract_type}>
             <Select id="contract" value={form.contract_type} onChange={(e) => set("contract_type", e.target.value)}>
               {taxonomy?.contract_types.map((c) => (
                 <option key={c.value} value={c.value}>
-                  {c.label}
+                  {t(c.label)}
                 </option>
               ))}
             </Select>
           </Field>
-          <Field label="Expérience demandée" htmlFor="level">
+          <Field label={t("Expérience demandée")} htmlFor="level">
             <Select id="level" value={form.experience_level} onChange={(e) => set("experience_level", e.target.value)}>
-              <option value="">Non précisée</option>
+              <option value="">{t("Non précisée")}</option>
               {taxonomy?.experience_levels.map((l) => (
                 <option key={l.value} value={l.value}>
-                  {l.label}
+                  {t(l.label)}
                 </option>
               ))}
             </Select>
@@ -170,68 +192,116 @@ function SubmissionForm({ verified, email }: { verified: boolean; email: string 
         </div>
 
         <div className="form-grid">
-          <Field label="Pays" htmlFor="country">
+          <Field label={t("Pays")} htmlFor="country">
             <Select id="country" value={form.country} onChange={(e) => set("country", e.target.value)}>
               {taxonomy?.countries
                 .filter((c) => !["AO", "AF", "INT"].includes(c.value))
                 .map((c) => (
                   <option key={c.value} value={c.value}>
-                    {c.label}
+                    {t(c.label)}
                   </option>
                 ))}
             </Select>
           </Field>
-          <Field label="Ville" htmlFor="city">
-            <Input id="city" value={form.location} onChange={(e) => set("location", e.target.value)} placeholder="Ex. Dakar" maxLength={160} />
+          <Field label={t("Ville")} htmlFor="city">
+            <Input
+              id="city"
+              value={form.location}
+              onChange={(e) => set("location", e.target.value)}
+              placeholder={t("Ex. Dakar")}
+              maxLength={160}
+            />
           </Field>
         </div>
 
         <div className="toggle-row">
           <div>
-            <strong>Télétravail possible</strong>
-            <span className="small muted">Le poste peut s'exercer à distance, en partie ou en totalité.</span>
+            <strong>{t("Télétravail possible")}</strong>
+            <span className="small muted">{t("Le poste peut s'exercer à distance, en partie ou en totalité.")}</span>
           </div>
-          <Toggle label="Télétravail possible" checked={form.remote} onChange={(v) => set("remote", v)} />
+          <Toggle label={t("Télétravail possible")} checked={form.remote} onChange={(v) => set("remote", v)} />
         </div>
 
-        <Field label="Secteurs" hint="Jusqu'à 3.">
-          <ChipGroup options={taxonomy?.sectors ?? []} value={form.sectors} onChange={(v) => set("sectors", v)} max={3} />
+        <Field label={t("Secteurs")} hint={t("Jusqu'à 3.")}>
+          <ChipGroup
+            options={taxonomy?.sectors ?? []}
+            value={form.sectors}
+            onChange={(v) => set("sectors", v)}
+            max={3}
+          />
         </Field>
 
         <Field
-          label="Description du poste"
+          label={t("Description du poste")}
           htmlFor="desc"
-          hint={`Missions, profil recherché, conditions. ${form.description.length} / 12000 caractères (80 au minimum).`}
+          hint={t("Missions, profil recherché, conditions. {length} / 12000 caractères (80 au minimum).", {
+            length: form.description.length,
+          })}
           error={errors.description}
         >
-          <Textarea id="desc" value={form.description} onChange={(e) => set("description", e.target.value)} rows={9} maxLength={12000} required />
+          <Textarea
+            id="desc"
+            value={form.description}
+            onChange={(e) => set("description", e.target.value)}
+            rows={9}
+            maxLength={12000}
+            required
+          />
         </Field>
 
         <div className="form-grid">
-          <Field label="Lien pour postuler" htmlFor="url" hint="Facultatif si tu indiques un e-mail." error={errors.apply_url}>
-            <Input id="url" type="url" value={form.apply_url} onChange={(e) => set("apply_url", e.target.value)} placeholder="https://" />
+          <Field
+            label={t("Lien pour postuler")}
+            htmlFor="url"
+            hint={t("Facultatif si tu indiques un e-mail.")}
+            error={errors.apply_url}
+          >
+            <Input
+              id="url"
+              type="url"
+              value={form.apply_url}
+              onChange={(e) => set("apply_url", e.target.value)}
+              placeholder="https://"
+            />
           </Field>
-          <Field label="E-mail de candidature" htmlFor="mail" error={errors.apply_email}>
-            <Input id="mail" type="email" value={form.apply_email} onChange={(e) => set("apply_email", e.target.value)} />
+          <Field label={t("E-mail de candidature")} htmlFor="mail" error={errors.apply_email}>
+            <Input
+              id="mail"
+              type="email"
+              value={form.apply_email}
+              onChange={(e) => set("apply_email", e.target.value)}
+            />
           </Field>
         </div>
 
-        <Field label="Date limite de candidature" htmlFor="deadline" hint="Facultatif." error={errors.deadline}>
+        <Field
+          label={t("Date limite de candidature")}
+          htmlFor="deadline"
+          hint={t("Facultatif.")}
+          error={errors.deadline}
+        >
           <Input id="deadline" type="date" value={form.deadline} onChange={(e) => set("deadline", e.target.value)} />
         </Field>
 
         {submit.isError && <Notice tone="error">{errorMessage(submit.error)}</Notice>}
 
         <p className="tiny muted">
-          En publiant, tu confirmes que l'offre est réelle, gratuite pour les candidats et conforme aux{" "}
+          {t("En publiant, tu confirmes que l'offre est réelle, gratuite pour les candidats et conforme aux")}{" "}
           <Link className="link" to="/conditions">
-            conditions d'utilisation
+            {t("conditions d'utilisation")}
           </Link>
           .
         </p>
         <div className="row" style={{ justifyContent: "flex-end" }}>
-          <Button type="submit" variant="signal" size="lg" icon={<Send />} loading={submit.isPending} disabled={!verified}>
-            Envoyer pour validation
+          <Button
+            type="submit"
+            variant="signal"
+            size="lg"
+            icon={<Send />}
+            loading={submit.isPending}
+            disabled={!verified}
+          >
+            {t("Envoyer pour validation")}
           </Button>
         </div>
       </form>
@@ -239,9 +309,9 @@ function SubmissionForm({ verified, email }: { verified: boolean; email: string 
       {mine.data && mine.data.length > 0 && (
         <section className="submissions">
           <div className="row" style={{ justifyContent: "space-between", gap: 12 }}>
-            <h2 className="section-subtitle">Mes offres proposées</h2>
+            <h2 className="section-subtitle">{t("Mes offres proposées")}</h2>
             <Link className="link small" to="/mes-offres">
-              Tout voir
+              {t("Tout voir")}
             </Link>
           </div>
           <SubmissionList items={mine.data.slice(0, 5)} />

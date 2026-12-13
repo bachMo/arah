@@ -18,7 +18,9 @@ def test_html_to_text_keeps_paragraphs_lists_and_headings():
 
 
 def test_html_to_text_converts_markdown():
-    text = html_to_text("### How to apply\n\nSend your **CV** to [this form](https://example.org/apply)\n- one\n- two")
+    text = html_to_text(
+        "### How to apply\n\nSend your **CV** to [this form](https://example.org/apply)\n- one\n- two"
+    )
     assert text == "## How to apply\n\nSend your CV to this form (https://example.org/apply)\n• one\n• two"
 
 

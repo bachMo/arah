@@ -1,3 +1,5 @@
+import { t } from "../i18n";
+import { translateGenerated } from "../i18n/generated";
 export class ApiError extends Error {
   status: number;
   fields: Record<string, string>;
@@ -36,7 +38,7 @@ async function request<T>(method: string, path: string, body?: unknown, query?: 
   try {
     response = await fetch(buildUrl(path, query), { method, headers, body: payload, credentials: "include" });
   } catch {
-    throw new ApiError(0, "Connexion impossible. Vérifie ta connexion internet et réessaie.");
+    throw new ApiError(0, t("Connexion impossible. Vérifie ta connexion internet et réessaie."));
   }
 
   if (response.status === 204) return undefined as T;
@@ -47,15 +49,16 @@ async function request<T>(method: string, path: string, body?: unknown, query?: 
     const detail =
       (data && typeof data === "object" && "detail" in data && typeof data.detail === "string" && data.detail) ||
       (response.status >= 500
-        ? "Le serveur a rencontré un problème. Réessaie dans un instant."
-        : "Une erreur est survenue.");
+        ? t("Le serveur a rencontré un problème. Réessaie dans un instant.")
+        : t("Une erreur est survenue."));
     const fields: Record<string, string> = {};
     if (data && typeof data === "object" && Array.isArray((data as { errors?: unknown }).errors)) {
       for (const err of (data as { errors: { field: string; message: string }[] }).errors) {
-        if (err.field && !fields[err.field]) fields[err.field] = err.message;
+        if (err.field && !fields[err.field]) fields[err.field] = translateGenerated(err.message);
       }
     }
-    throw new ApiError(response.status, detail, fields);
+    // Les messages de l'API sont en français : on les traduit dans la langue du site.
+    throw new ApiError(response.status, translateGenerated(detail), fields);
   }
   return data as T;
 }
@@ -72,5 +75,5 @@ export const api = {
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message;
   if (error instanceof Error) return error.message;
-  return "Une erreur est survenue.";
+  return t("Une erreur est survenue.");
 }

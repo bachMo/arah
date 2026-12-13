@@ -1,16 +1,34 @@
 import clsx from "clsx";
-import { ArrowUpRight, BriefcaseBusiness, Building2, CalendarClock, Coins, Laptop, MapPin, ThumbsDown, ThumbsUp } from "lucide-react";
+import {
+  ArrowUpRight,
+  BriefcaseBusiness,
+  Building2,
+  CalendarClock,
+  Coins,
+  Laptop,
+  MapPin,
+  ThumbsDown,
+  ThumbsUp,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import { deadlineLabel, formatMoney, formatShortDate, scoreTone } from "../lib/format";
 import { useTaxonomy } from "../lib/hooks";
 import type { Opportunity } from "../lib/types";
+import { t } from "../i18n";
+import { translateGenerated } from "../i18n/generated";
 
 export function ScoreRing({ score, size = 56, stroke = 5 }: { score: number; size?: number; stroke?: number }) {
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const tone = scoreTone(score);
   return (
-    <div className={clsx("score-ring", `score-${tone}`)} style={{ width: size, height: size }} title={`Adéquation : ${score}/100`}>
+    <div
+      className={clsx("score-ring", `score-${tone}`)}
+      style={{ width: size, height: size }}
+      title={t("Adéquation : {score}/100", {
+        score,
+      })}
+    >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
         <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="score-track" />
         <circle
@@ -29,7 +47,11 @@ export function ScoreRing({ score, size = 56, stroke = 5 }: { score: number; siz
       <span className="score-num tnum" style={{ fontSize: size * 0.32 }}>
         {score}
       </span>
-      <span className="sr-only">Score d'adéquation {score} sur 100</span>
+      <span className="sr-only">
+        {t("Score d'adéquation {score} sur 100", {
+          score,
+        })}
+      </span>
     </div>
   );
 }
@@ -75,7 +97,7 @@ export function JobBadges({ contract, remote }: { contract: string | null; remot
       {remote && (
         <span className="badge badge-outline">
           <Laptop />
-          Télétravail
+          {t("Télétravail")}
         </span>
       )}
     </>
@@ -84,8 +106,9 @@ export function JobBadges({ contract, remote }: { contract: string | null; remot
 
 /** Lieu d'une offre : la ville quand on la connaît, avec le pays. */
 export function placeLabel(o: Pick<Opportunity, "location" | "country">, countries: Record<string, string>): string {
-  const country = o.country ? countries[o.country] ?? o.country : "";
-  if (o.location && country && !o.location.toLowerCase().includes(country.toLowerCase())) return `${o.location}, ${country}`;
+  const country = o.country ? (countries[o.country] ?? o.country) : "";
+  if (o.location && country && !o.location.toLowerCase().includes(country.toLowerCase()))
+    return `${o.location}, ${country}`;
   return o.location || country;
 }
 
@@ -106,7 +129,7 @@ export function OpportunityCard({ opportunity: o, onFeedback, compact }: CardPro
           <KindBadge kind={o.kind} />
           {o.kind === "job" && <JobBadges contract={o.contract_type} remote={o.remote} />}
           <DeadlineBadge deadline={o.deadline_at} />
-          {o.is_demo && <span className="badge badge-outline">Démo</span>}
+          {o.is_demo && <span className="badge badge-outline">{t("Démo")}</span>}
           {match?.status && match.status !== "new" && <StatusBadge status={match.status} />}
         </div>
         <h3 className="opp-card-title">{o.title}</h3>
@@ -136,7 +159,7 @@ export function OpportunityCard({ opportunity: o, onFeedback, compact }: CardPro
         {!compact && match?.reasons?.length ? (
           <ul className="opp-card-reasons">
             {match.reasons.slice(0, 2).map((r) => (
-              <li key={r}>{r}</li>
+              <li key={r}>{translateGenerated(r)}</li>
             ))}
           </ul>
         ) : !compact && o.summary ? (
@@ -144,14 +167,20 @@ export function OpportunityCard({ opportunity: o, onFeedback, compact }: CardPro
         ) : null}
       </div>
       <div className="opp-card-side">
-        {match ? <ScoreRing score={match.score} /> : <span className="opp-card-arrow"><ArrowUpRight /></span>}
+        {match ? (
+          <ScoreRing score={match.score} />
+        ) : (
+          <span className="opp-card-arrow">
+            <ArrowUpRight />
+          </span>
+        )}
         {onFeedback && match && (
           <div className="feedback">
             <button
               type="button"
               className={clsx("icon-btn", match.feedback === "relevant" && "is-on-good")}
-              aria-label="Pertinent"
-              title="Pertinent"
+              aria-label={t("Pertinent")}
+              title={t("Pertinent")}
               onClick={() => onFeedback("relevant")}
             >
               <ThumbsUp />
@@ -159,8 +188,8 @@ export function OpportunityCard({ opportunity: o, onFeedback, compact }: CardPro
             <button
               type="button"
               className={clsx("icon-btn", match.feedback === "not_relevant" && "is-on-bad")}
-              aria-label="Pas pour moi"
-              title="Pas pour moi"
+              aria-label={t("Pas pour moi")}
+              title={t("Pas pour moi")}
               onClick={() => onFeedback("not_relevant")}
             >
               <ThumbsDown />
@@ -196,7 +225,7 @@ export function StatusBadge({ status }: { status: string }) {
   return (
     <span className={clsx("badge", STATUS_TONE[status])}>
       <span className="dot" />
-      {STATUS_LABELS[status] ?? status}
+      {t(STATUS_LABELS[status] ?? status)}
     </span>
   );
 }

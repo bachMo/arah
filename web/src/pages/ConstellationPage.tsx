@@ -10,6 +10,7 @@ import { useAuth } from "../lib/auth";
 import { deadlineLabel } from "../lib/format";
 import { useDocumentTitle, useMediaQuery, useTaxonomy } from "../lib/hooks";
 import type { ConstellationData, StarNode } from "../lib/types";
+import { t } from "../i18n";
 
 const URGENCY_LABELS: Record<StarNode["urgency"], string> = {
   high: "Moins de 7 jours",
@@ -18,10 +19,18 @@ const URGENCY_LABELS: Record<StarNode["urgency"], string> = {
   none: "Sans date limite",
 };
 
-function Flat({ data, onSelect, dimmed }: { data: ConstellationData; onSelect: (n: StarNode) => void; dimmed: (n: StarNode) => boolean }) {
+function Flat({
+  data,
+  onSelect,
+  dimmed,
+}: {
+  data: ConstellationData;
+  onSelect: (n: StarNode) => void;
+  dimmed: (n: StarNode) => boolean;
+}) {
   const extent = Math.max(1, ...data.nodes.map((n) => Math.max(Math.abs(n.x), Math.abs(n.y))));
   return (
-    <svg className="constellation-flat" viewBox="-110 -110 220 220" role="img" aria-label="Carte des offres">
+    <svg className="constellation-flat" viewBox="-110 -110 220 220" role="img" aria-label={t("Carte des offres")}>
       {[30, 60, 90].map((r) => (
         <circle key={r} r={r} className="flat-ring" />
       ))}
@@ -43,7 +52,7 @@ function Flat({ data, onSelect, dimmed }: { data: ConstellationData; onSelect: (
 }
 
 export default function ConstellationPage() {
-  useDocumentTitle("Constellation des offres");
+  useDocumentTitle(t("Constellation des offres"));
   const { user } = useAuth();
   const { data: taxonomy, labels } = useTaxonomy();
   const small = useMediaQuery("(max-width: 720px)");
@@ -62,7 +71,10 @@ export default function ConstellationPage() {
     (n: StarNode) => Boolean((sector && n.sector !== sector) || (urgency && n.urgency !== urgency)),
     [sector, urgency],
   );
-  const visible = useMemo(() => (query.data ? query.data.nodes.filter((n) => !dimmed(n)).length : 0), [query.data, dimmed]);
+  const visible = useMemo(
+    () => (query.data ? query.data.nodes.filter((n) => !dimmed(n)).length : 0),
+    [query.data, dimmed],
+  );
 
   return (
     <div className="constellation-page">
@@ -75,30 +87,36 @@ export default function ConstellationPage() {
           )
         ) : query.isLoading ? (
           <div className="constellation-loading">
-            <span className="scanning-ring" /> Calcul de la constellation…
+            <span className="scanning-ring" /> {t("Calcul de la constellation…")}
           </div>
         ) : (
-          <EmptyState title="Pas encore assez d'offres">L'agent n'a pas encore collecté assez d'offres pour dessiner la constellation.</EmptyState>
+          <EmptyState title={t("Pas encore assez d'offres")}>
+            {t("L'agent n'a pas encore collecté assez d'offres pour dessiner la constellation.")}
+          </EmptyState>
         )}
 
         <div className="constellation-overlay container">
           {/* Le titre reste discret pour laisser toute la place à la scène ; l'explication s'ouvre au survol. */}
           <div className="constellation-head" data-open={explain || undefined} onMouseLeave={() => setExplain(false)}>
-            <span className="eyebrow">Explorer autrement</span>
+            <span className="eyebrow">{t("Explorer autrement")}</span>
             <h1>
-              La constellation <span className="serif">des opportunités</span>
+              {t("La constellation")} <span className="serif">{t("des opportunités")}</span>
             </h1>
             <div className="constellation-more" id="constellation-more">
               <div>
                 <p className="muted small">
-                  Chaque étoile est une offre. Les offres proches se ressemblent ; la taille donne le montant, la couleur l'urgence.
-                  {query.data?.personal
-                    ? " Plus une étoile est proche du centre, plus elle correspond à ton profil."
-                    : " Connecte-toi pour placer ton profil au centre."}
+                  {t(
+                    "Chaque étoile est une offre. Les offres proches se ressemblent ; la taille donne le montant, la couleur l'urgence.{v}",
+                    {
+                      v: query.data?.personal
+                        ? " " + t("Plus une étoile est proche du centre, plus elle correspond à ton profil.")
+                        : " " + t("Connecte-toi pour placer ton profil au centre."),
+                    },
+                  )}
                 </p>
                 {!small && (
                   <p className="tiny muted hint-line">
-                    <MousePointer2 size={13} /> Glisse pour tourner · molette pour zoomer · clique sur une étoile
+                    <MousePointer2 size={13} /> {t("Glisse pour tourner · molette pour zoomer · clique sur une étoile")}
                   </p>
                 )}
               </div>
@@ -106,14 +124,14 @@ export default function ConstellationPage() {
             <div className="constellation-head-actions">
               {query.data && query.data.nodes.length > 0 && (
                 <ButtonLink to="/constellation/univers" variant="primary" icon={<Rocket />}>
-                  Entrer dans l'univers
+                  {t("Entrer dans l'univers")}
                 </ButtonLink>
               )}
               {!small && (
                 <button
                   type="button"
                   className="icon-btn constellation-info"
-                  aria-label="Comment lire la constellation"
+                  aria-label={t("Comment lire la constellation")}
                   aria-expanded={explain}
                   aria-controls="constellation-more"
                   onClick={() => setExplain((v) => !v)}
@@ -124,30 +142,39 @@ export default function ConstellationPage() {
             </div>
           </div>
           <div className="constellation-controls">
-            <Select value={sector} onChange={(e) => setSector(e.target.value)} aria-label="Secteur">
-              <option value="">Tous les secteurs</option>
+            <Select value={sector} onChange={(e) => setSector(e.target.value)} aria-label={t("Secteur")}>
+              <option value="">{t("Tous les secteurs")}</option>
               {taxonomy?.sectors.map((s) => (
                 <option key={s.value} value={s.value}>
-                  {s.label}
+                  {t(s.label)}
                 </option>
               ))}
             </Select>
             <div className="urgency-legend">
               {(Object.keys(URGENCY_LABELS) as StarNode["urgency"][]).map((u) => (
-                <button key={u} type="button" aria-pressed={urgency === u} onClick={() => setUrgency(urgency === u ? "" : u)}>
+                <button
+                  key={u}
+                  type="button"
+                  aria-pressed={urgency === u}
+                  onClick={() => setUrgency(urgency === u ? "" : u)}
+                >
                   <i style={{ background: URGENCY_COLORS[u] }} />
-                  {URGENCY_LABELS[u]}
+                  {t(URGENCY_LABELS[u])}
                 </button>
               ))}
             </div>
             {query.data && (
               <span className="tiny muted">
-                {visible} étoile{visible > 1 ? "s" : ""} sur {query.data.nodes.length}
+                {t("{visible} étoile{v} sur {length}", {
+                  visible,
+                  v: visible > 1 ? "s" : "",
+                  length: query.data.nodes.length,
+                })}
               </span>
             )}
             {!user && (
               <ButtonLink to="/inscription" size="sm" variant="signal">
-                Me placer au centre
+                {t("Me placer au centre")}
               </ButtonLink>
             )}
           </div>
@@ -155,7 +182,12 @@ export default function ConstellationPage() {
 
         {selected && (
           <aside className="star-panel card" aria-live="polite">
-            <button type="button" className="icon-btn star-close" aria-label="Fermer" onClick={() => setSelected(null)}>
+            <button
+              type="button"
+              className="icon-btn star-close"
+              aria-label={t("Fermer")}
+              onClick={() => setSelected(null)}
+            >
               <X />
             </button>
             <span className="star-panel-meta" style={{ color: URGENCY_COLORS[selected.urgency] }}>
@@ -167,11 +199,11 @@ export default function ConstellationPage() {
             {selected.score != null && (
               <div className="row" style={{ marginTop: 14 }}>
                 <ScoreRing score={selected.score} size={52} />
-                <span className="small">d'adéquation avec ton profil</span>
+                <span className="small">{t("d'adéquation avec ton profil")}</span>
               </div>
             )}
             <Link to={`/offre/${selected.id}`} className="btn btn-block" style={{ marginTop: 18 }}>
-              Voir la fiche <ArrowUpRight />
+              {t("Voir la fiche")} <ArrowUpRight />
             </Link>
           </aside>
         )}

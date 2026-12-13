@@ -23,7 +23,7 @@ const Radar = lazy(() => import("./pages/Radar"));
 const Prepare = lazy(() => import("./pages/Prepare"));
 const Vault = lazy(() => import("./pages/Vault"));
 const Settings = lazy(() => import("./pages/Settings"));
-const Admin = lazy(() => import("./pages/Admin"));
+const Admin = lazy(() => import("./pages/admin/AdminPage"));
 const PostJob = lazy(() => import("./pages/PostJob"));
 const MyJobs = lazy(() => import("./pages/MyJobs"));
 const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));

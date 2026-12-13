@@ -14,6 +14,7 @@ import {
   type TextareaHTMLAttributes,
 } from "react";
 import { Link, type LinkProps } from "react-router-dom";
+import { t } from "../i18n";
 
 type Variant = "primary" | "signal" | "ghost" | "soft" | "danger";
 type Size = "sm" | "md" | "lg";
@@ -110,11 +111,12 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   return <input ref={ref} className={clsx("input", className)} {...rest} />;
 });
 
-export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
-  function Textarea({ className, ...rest }, ref) {
-    return <textarea ref={ref} className={clsx("textarea", className)} {...rest} />;
-  },
-);
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea(
+  { className, ...rest },
+  ref,
+) {
+  return <textarea ref={ref} className={clsx("textarea", className)} {...rest} />;
+});
 
 export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
@@ -166,8 +168,14 @@ export function ChipGroup({
   return (
     <div className="chips">
       {options.map((o) => (
-        <button key={o.value} type="button" className="chip" aria-pressed={value.includes(o.value)} onClick={() => toggle(o.value)}>
-          {o.label}
+        <button
+          key={o.value}
+          type="button"
+          className="chip"
+          aria-pressed={value.includes(o.value)}
+          onClick={() => toggle(o.value)}
+        >
+          {t(o.label)}
         </button>
       ))}
     </div>
@@ -216,7 +224,13 @@ export function TagInput({
       {value.map((tag) => (
         <span key={tag} className="tag">
           {tag}
-          <button type="button" aria-label={`Retirer ${tag}`} onClick={() => onChange(value.filter((v) => v !== tag))}>
+          <button
+            type="button"
+            aria-label={t("Retirer {tag}", {
+              tag,
+            })}
+            onClick={() => onChange(value.filter((v) => v !== tag))}
+          >
             <X />
           </button>
         </span>
@@ -231,7 +245,7 @@ export function TagInput({
         aria-label={placeholder}
       />
       {draft && (
-        <button type="button" className="tag-add" onClick={add} aria-label="Ajouter">
+        <button type="button" className="tag-add" onClick={add} aria-label={t("Ajouter")}>
           <Plus />
         </button>
       )}
@@ -250,17 +264,32 @@ export function Tabs<T extends string>({
 }) {
   return (
     <div className="tabs" role="tablist">
-      {tabs.map((t) => (
-        <button key={t.value} type="button" role="tab" className="tab" aria-selected={t.value === value} onClick={() => onChange(t.value)}>
-          {t.label}
-          {t.count !== undefined && <span className="count">{t.count}</span>}
+      {tabs.map((item) => (
+        <button
+          key={item.value}
+          type="button"
+          role="tab"
+          className="tab"
+          aria-selected={item.value === value}
+          onClick={() => onChange(item.value)}
+        >
+          {t(item.label)}
+          {item.count !== undefined && <span className="count">{item.count}</span>}
         </button>
       ))}
     </div>
   );
 }
 
-export function Skeleton({ height = 20, width = "100%", radius }: { height?: number; width?: number | string; radius?: number }) {
+export function Skeleton({
+  height = 20,
+  width = "100%",
+  radius,
+}: {
+  height?: number;
+  width?: number | string;
+  radius?: number;
+}) {
   return <div className="skeleton" style={{ height, width, borderRadius: radius }} aria-hidden />;
 }
 
@@ -282,7 +311,11 @@ export function EmptyState({
     <div className="empty">
       <div className="empty-icon">{icon ?? <Inbox />}</div>
       <Heading style={{ fontSize: 20 }}>{title}</Heading>
-      {children && <p className="muted" style={{ maxWidth: 440 }}>{children}</p>}
+      {children && (
+        <p className="muted" style={{ maxWidth: 440 }}>
+          {children}
+        </p>
+      )}
       {action && <div style={{ marginTop: 8 }}>{action}</div>}
     </div>
   );
@@ -305,18 +338,29 @@ export function Notice({
   );
 }
 
-export function Pagination({ page, pages, onChange }: { page: number; pages: number; onChange: (page: number) => void }) {
+export function Pagination({
+  page,
+  pages,
+  onChange,
+}: {
+  page: number;
+  pages: number;
+  onChange: (page: number) => void;
+}) {
   if (pages <= 1) return null;
   return (
-    <nav className="pagination" aria-label="Pagination">
+    <nav className="pagination" aria-label={t("Pagination")}>
       <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
-        Précédent
+        {t("Précédent")}
       </Button>
       <span className="muted small tnum">
-        Page {page} sur {pages}
+        {t("Page {page} sur {pages}", {
+          page,
+          pages,
+        })}
       </span>
       <Button variant="ghost" size="sm" disabled={page >= pages} onClick={() => onChange(page + 1)}>
-        Suivant
+        {t("Suivant")}
       </Button>
     </nav>
   );

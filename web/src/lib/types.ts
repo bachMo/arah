@@ -31,6 +31,7 @@ export type User = {
   full_name: string;
   is_verified: boolean;
   is_admin: boolean;
+  locale: "fr" | "en" | "es";
   has_password: boolean;
   has_profile: boolean;
   profile_kind: ProfileKind | null;

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useRouteError } from "react-router-dom";
 import { isChunkError, reloadForNewVersion } from "../lib/chunkReload";
 import { Button, ButtonLink, EmptyState } from "./ui";
+import { t } from "../i18n";
 
 export function RouteError() {
   const error = useRouteError();
@@ -19,11 +20,7 @@ export function RouteError() {
       <EmptyState
         as="h1"
         icon={chunk ? <RefreshCw /> : <TriangleAlert />}
-        title={
-          chunk
-            ? "Arah! vient d'être mis à jour"
-            : "Oups, cette page a rencontré un problème"
-        }
+        title={chunk ? t("Arah! vient d'être mis à jour") : t("Oups, cette page a rencontré un problème")}
         action={
           <div
             style={{
@@ -33,21 +30,18 @@ export function RouteError() {
               justifyContent: "center",
             }}
           >
-            <Button
-              icon={<RefreshCw />}
-              onClick={() => window.location.reload()}
-            >
-              Recharger la page
+            <Button icon={<RefreshCw />} onClick={() => window.location.reload()}>
+              {t("Recharger la page")}
             </Button>
             <ButtonLink to="/" variant="ghost">
-              Revenir à l'accueil
+              {t("Revenir à l'accueil")}
             </ButtonLink>
           </div>
         }
       >
         {chunk
-          ? "Une nouvelle version du site est en ligne. Recharge la page pour en profiter."
-          : "Recharge la page. Si le problème continue, reviens à l'accueil et réessaie dans un instant."}
+          ? t("Une nouvelle version du site est en ligne. Recharge la page pour en profiter.")
+          : t("Recharge la page. Si le problème continue, reviens à l'accueil et réessaie dans un instant.")}
       </EmptyState>
     </div>
   );

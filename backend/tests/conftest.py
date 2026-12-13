@@ -38,3 +38,14 @@ async def client():
         transport=transport, base_url="http://test", headers={"X-Arah-Client": "web"}
     ) as c:
         yield c
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limits():
+    """Chaque test repart avec des compteurs de limitation vides."""
+    from app.core import ratelimit
+
+    for limiter in vars(ratelimit).values():
+        if isinstance(limiter, ratelimit.RateLimit):
+            limiter._hits.clear()
+    yield

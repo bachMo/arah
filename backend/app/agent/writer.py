@@ -260,6 +260,19 @@ def draft_with_rules(user: User, profile: Profile | None, opp: Opportunity) -> W
     return WriterOut(requirements=requirements, checklist=checklist, outline=outline, letter=letter)
 
 
+LANGUAGE_NAMES = {"fr": "français", "en": "anglais", "es": "espagnol", "pt": "portugais", "ar": "arabe"}
+
+
+def language_instruction(user_locale: str | None, offer_language: str | None) -> str:
+    """La lettre suit la langue de l'offre ; le reste suit la langue de l'utilisateur."""
+    user_lang = LANGUAGE_NAMES.get((user_locale or "fr")[:2], "français")
+    offer_lang = LANGUAGE_NAMES.get((offer_language or "fr")[:2], "français")
+    return (
+        f"\n\nLangues : écris « letter » en {offer_lang}, la langue de l'offre. "
+        f"Écris « requirements », « checklist » et « outline » en {user_lang}, la langue de l'utilisateur."
+    )
+
+
 async def draft_response(
     session: AsyncSession,
     llm: LLMService,
@@ -282,7 +295,8 @@ async def draft_response(
         data = await llm.complete_json(
             session,
             purpose="write",
-            system=JOB_WRITER_SYSTEM if is_job else WRITER_SYSTEM,
+            system=(JOB_WRITER_SYSTEM if is_job else WRITER_SYSTEM)
+            + language_instruction(user.locale, opp.language),
             prompt=prompt,
             schema=WriterOut,
             tier="smart",

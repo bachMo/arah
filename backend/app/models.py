@@ -108,6 +108,9 @@ class User(Base):
     google_sub: Mapped[str | None] = mapped_column(String(64), unique=True)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Compte suspendu par un administrateur : plus de connexion ni d'alertes.
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    locale: Mapped[str] = mapped_column(String(5), default="fr", server_default="fr")
     session_version: Mapped[int] = mapped_column(Integer, default=1)
     whatsapp_number: Mapped[str | None] = mapped_column(String(32))
 

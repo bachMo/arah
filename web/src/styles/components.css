@@ -230,7 +230,7 @@
   margin-top: auto;
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1200px) {
   .main-nav,
   .header-actions {
     display: none;
@@ -1515,4 +1515,117 @@
   color: var(--muted);
   font-size: 14.5px;
   max-width: 420px;
+}
+
+/* Choix de la langue */
+.lang-menu {
+  position: relative;
+}
+
+.lang-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.lang-btn:hover,
+.lang-btn[aria-expanded="true"] {
+  border-color: var(--line-2);
+  background: var(--card);
+}
+
+.lang-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.lang-list {
+  width: 190px;
+}
+
+.lang-list button {
+  justify-content: space-between;
+}
+
+.lang-list button[aria-checked="true"] {
+  color: var(--signal-2);
+  font-weight: 700;
+}
+
+.lang-list svg {
+  width: 16px;
+  height: 16px;
+}
+
+.lang-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.lang-inline > svg {
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+}
+
+.lang-inline button {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.lang-inline button:hover {
+  background: var(--paper-2);
+}
+
+.lang-inline button[aria-pressed="true"] {
+  border-color: var(--line-2);
+  background: var(--card);
+  color: var(--ink);
+}
+
+.mobile-lang {
+  margin: 18px 0 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.footer-lang {
+  margin-top: 16px;
+}
+
+/* Entre la tablette et le grand écran, on resserre le menu pour qu'il tienne dans toutes les langues. */
+@media (min-width: 1201px) and (max-width: 1360px) {
+  .main-nav .nav-link {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .header-actions {
+    gap: 8px;
+  }
+}
+
+.lang-btn {
+  flex-shrink: 0;
 }

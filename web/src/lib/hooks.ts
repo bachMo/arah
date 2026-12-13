@@ -2,13 +2,49 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import type { PublicConfig, Taxonomy } from "./types";
+import { getLang, intlLocale, t } from "../i18n";
 
 export function useConfig() {
   return useQuery({ queryKey: ["config"], queryFn: () => api.get<PublicConfig>("/config"), staleTime: Infinity });
 }
 
+type Option = { value: string; label: string };
+
+/** Nom d'un pays dans la langue du site (codes ISO), sinon la traduction du libellé. */
+function countryName(option: Option): string {
+  if (getLang() !== "fr" && /^[A-Z]{2}$/.test(option.value)) {
+    try {
+      const name = new Intl.DisplayNames([intlLocale()], { type: "region" }).of(option.value);
+      if (name && name !== option.value) return name;
+    } catch {
+      // Navigateur sans Intl.DisplayNames : on garde la traduction du libellé.
+    }
+  }
+  return t(option.label);
+}
+
+function translateTaxonomy(data: Taxonomy): Taxonomy {
+  const tr = (list: Option[]) => list.map((o) => ({ ...o, label: t(o.label) }));
+  return {
+    ...data,
+    sectors: tr(data.sectors),
+    countries: data.countries.map((o) => ({ ...o, label: countryName(o) })),
+    org_types: tr(data.org_types),
+    opportunity_kinds: tr(data.opportunity_kinds),
+    profile_kinds: tr(data.profile_kinds),
+    contract_types: tr(data.contract_types),
+    experience_levels: tr(data.experience_levels),
+    doc_types: tr(data.doc_types),
+  };
+}
+
 export function useTaxonomy() {
-  const query = useQuery({ queryKey: ["taxonomy"], queryFn: () => api.get<Taxonomy>("/taxonomy"), staleTime: Infinity });
+  const query = useQuery({
+    queryKey: ["taxonomy"],
+    queryFn: () => api.get<Taxonomy>("/taxonomy"),
+    staleTime: Infinity,
+    select: translateTaxonomy,
+  });
   const labels = useMemo(() => {
     const data = query.data;
     const toMap = (list?: { value: string; label: string }[]) =>
@@ -29,7 +65,11 @@ export function useTaxonomy() {
 export function useDocumentTitle(title: string) {
   useEffect(() => {
     const previous = document.title;
-    document.title = title ? `${title} · Arah!` : "Arah!";
+    document.title = title
+      ? t("{title} · Arah!", {
+          title,
+        })
+      : t("Arah!");
     return () => {
       document.title = previous;
     };
@@ -52,7 +92,7 @@ export function useReveal<T extends HTMLElement>() {
     if (!node) return;
     const targets = node.querySelectorAll<HTMLElement>(".reveal");
     if (!("IntersectionObserver" in window)) {
-      targets.forEach((t) => t.classList.add("is-visible"));
+      targets.forEach((item) => item.classList.add("is-visible"));
       return;
     }
     const observer = new IntersectionObserver(
@@ -66,7 +106,7 @@ export function useReveal<T extends HTMLElement>() {
       },
       { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
     );
-    targets.forEach((t) => observer.observe(t));
+    targets.forEach((item) => observer.observe(item));
     return () => observer.disconnect();
   });
   return ref;

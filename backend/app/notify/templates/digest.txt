@@ -1,4 +1,5 @@
-{{ items|length }} opportunité{{ 's' if items|length > 1 }} pour {{ name or 'toi' }} ({{ period }})
+{% set n = items|length %}
+{% if name %}{{ _("{count} opportunités pour {name}" if n > 1 else "{count} opportunité pour {name}", count=n, name=name) }}{% else %}{{ _("{count} opportunités pour toi" if n > 1 else "{count} opportunité pour toi", count=n) }}{% endif %} ({{ period }})
 
 {% for item in items %}
 [{{ item.score }}/100] {{ item.title }}
@@ -6,5 +7,5 @@
 {{ item.url }}
 
 {% endfor %}
-Ton radar : {{ radar_url }}
-Ne plus recevoir ces alertes : {{ unsubscribe_url }}
+{{ _("Ton radar : {url}", url=radar_url) }}
+{{ _("Ne plus recevoir ces alertes : {url}", url=unsubscribe_url) }}

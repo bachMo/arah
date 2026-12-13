@@ -11,12 +11,13 @@ import { formatDate, formatShortDate, plural } from "../lib/format";
 import { useDocumentTitle, useTaxonomy } from "../lib/hooks";
 import { useToast } from "../lib/toast";
 import type { Opportunity, Page, RadarSummary, TimelineItem } from "../lib/types";
+import { t } from "../i18n";
 
 type View = "active" | "new" | "interested" | "preparing" | "submitted" | "won" | "ignored";
 
 function greeting(): string {
   const h = new Date().getHours();
-  return h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir";
+  return h < 12 ? t("Bonjour") : h < 18 ? t("Bon après-midi") : t("Bonsoir");
 }
 
 function placeLanes(items: TimelineItem[], width: number) {
@@ -45,54 +46,62 @@ function Timeline({ items }: { items: TimelineItem[] }) {
     <div className="timeline card card-pad">
       <div className="row" style={{ justifyContent: "space-between" }}>
         <div>
-          <span className="card-label">Météo des dates limites</span>
+          <span className="card-label">{t("Météo des dates limites")}</span>
           <p className="small muted" style={{ marginTop: 4 }}>
-            Tes offres suivies et les meilleures nouveautés, avec le temps de préparation estimé.
+            {t("Tes offres suivies et les meilleures nouveautés, avec le temps de préparation estimé.")}
           </p>
         </div>
         <div className="legend-inline">
           <span>
-            <i className="ok" /> faisable
+            <i className="ok" /> {t("faisable")}
           </span>
           <span>
-            <i className="ko" /> serré
+            <i className="ko" /> {t("serré")}
           </span>
         </div>
       </div>
       {items.length === 0 ? (
         <p className="small muted" style={{ marginTop: 18 }}>
-          Rien à l'horizon pour l'instant. Marque des offres « Intéressé » pour les voir ici.
+          {t("Rien à l'horizon pour l'instant. Marque des offres « Intéressé » pour les voir ici.")}
         </p>
       ) : (
         <div className="timeline-scroll">
-        <div className="timeline-track">
-          <div className="timeline-weeks">
-            {Array.from({ length: weeks }, (_, i) => {
-              const d = new Date();
-              d.setDate(d.getDate() + i * 7);
-              return (
-                <span key={i} style={{ left: `${(i / weeks) * 100}%` }}>
-                  {i === 0 ? "Auj." : formatShortDate(d.toISOString())}
-                </span>
-              );
-            })}
+          <div className="timeline-track">
+            <div className="timeline-weeks">
+              {Array.from({ length: weeks }, (_, i) => {
+                const d = new Date();
+                d.setDate(d.getDate() + i * 7);
+                return (
+                  <span key={i} style={{ left: `${(i / weeks) * 100}%` }}>
+                    {i === 0 ? t("Auj.") : formatShortDate(d.toISOString())}
+                  </span>
+                );
+              })}
+            </div>
+            <div className="timeline-lanes">
+              {placeLanes(items.slice(0, 16), width).map(({ item, lane, start, end }) => {
+                return (
+                  <Link
+                    key={item.id}
+                    to={`/offre/${item.id}`}
+                    className={clsx("timeline-item", item.feasible ? "ok" : "ko")}
+                    style={{
+                      left: `${(start / width) * 100}%`,
+                      width: `${Math.max(3, ((end - start) / width) * 100)}%`,
+                      top: `${lane * 30}px`,
+                    }}
+                    title={t("{title} · {date} · {prep_days} j de préparation estimés", {
+                      title: item.title,
+                      date: formatDate(item.deadline),
+                      prep_days: item.prep_days,
+                    })}
+                  >
+                    <span>{item.title}</span>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
-          <div className="timeline-lanes">
-            {placeLanes(items.slice(0, 16), width).map(({ item, lane, start, end }) => {
-              return (
-                <Link
-                  key={item.id}
-                  to={`/offre/${item.id}`}
-                  className={clsx("timeline-item", item.feasible ? "ok" : "ko")}
-                  style={{ left: `${(start / width) * 100}%`, width: `${Math.max(3, ((end - start) / width) * 100)}%`, top: `${lane * 30}px` }}
-                  title={`${item.title} · ${formatDate(item.deadline)} · ${item.prep_days} j de préparation estimés`}
-                >
-                  <span>{item.title}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
         </div>
       )}
     </div>
@@ -100,7 +109,7 @@ function Timeline({ items }: { items: TimelineItem[] }) {
 }
 
 export default function Radar() {
-  useDocumentTitle("Mon radar");
+  useDocumentTitle(t("Mon radar"));
   const { user } = useAuth();
   const { data: taxonomy } = useTaxonomy();
   const toast = useToast();
@@ -126,7 +135,10 @@ export default function Radar() {
     placeholderData: keepPreviousData,
     refetchInterval: (q) => (Date.now() < welcomeUntil && !q.state.data?.total ? 2500 : false),
   });
-  const timeline = useQuery({ queryKey: ["radar", "timeline"], queryFn: () => api.get<TimelineItem[]>("/radar/timeline") });
+  const timeline = useQuery({
+    queryKey: ["radar", "timeline"],
+    queryFn: () => api.get<TimelineItem[]>("/radar/timeline"),
+  });
 
   const feedback = useMutation({
     mutationFn: ({ id, value }: { id: string; value: "relevant" | "not_relevant" }) => {
@@ -135,7 +147,9 @@ export default function Radar() {
     },
     onSuccess: (_, { value }) => {
       queryClient.invalidateQueries({ queryKey: ["radar"] });
-      toast.show(value === "relevant" ? "Noté : plus d'offres comme celle-ci." : "Noté : l'offre est retirée de ta liste.");
+      toast.show(
+        value === "relevant" ? t("Noté : plus d'offres comme celle-ci.") : t("Noté : l'offre est retirée de ta liste."),
+      );
     },
     onError: (e) => toast.show(errorMessage(e), "error"),
   });
@@ -149,13 +163,13 @@ export default function Radar() {
   const tabs = useMemo(() => {
     const counts = summary.data?.counts ?? {};
     return [
-      { value: "active" as View, label: "Actives", count: summary.data?.active },
-      { value: "new" as View, label: "À voir", count: counts.new ?? 0 },
-      { value: "interested" as View, label: "Intéressé", count: counts.interested ?? 0 },
-      { value: "preparing" as View, label: "En préparation", count: counts.preparing ?? 0 },
-      { value: "submitted" as View, label: "Envoyé", count: counts.submitted ?? 0 },
-      { value: "won" as View, label: "Gagné", count: counts.won ?? 0 },
-      { value: "ignored" as View, label: "Ignoré", count: counts.ignored ?? 0 },
+      { value: "active" as View, label: t("Actives"), count: summary.data?.active },
+      { value: "new" as View, label: t("À voir"), count: counts.new ?? 0 },
+      { value: "interested" as View, label: t("Intéressé"), count: counts.interested ?? 0 },
+      { value: "preparing" as View, label: t("En préparation"), count: counts.preparing ?? 0 },
+      { value: "submitted" as View, label: t("Envoyé"), count: counts.submitted ?? 0 },
+      { value: "won" as View, label: t("Gagné"), count: counts.won ?? 0 },
+      { value: "ignored" as View, label: t("Ignoré"), count: counts.ignored ?? 0 },
     ];
   }, [summary.data]);
 
@@ -168,10 +182,16 @@ export default function Radar() {
         <div className="card">
           <EmptyState
             icon={<UserRoundCog />}
-            title="Ton radar n'est pas encore réglé"
-            action={<ButtonLink to="/bienvenue" variant="signal">Décrire mon activité</ButtonLink>}
+            title={t("Ton radar n'est pas encore réglé")}
+            action={
+              <ButtonLink to="/bienvenue" variant="signal">
+                {t("Décrire mon activité")}
+              </ButtonLink>
+            }
           >
-            Décris ton activité en quelques phrases : l'agent s'occupe du reste et t'affiche tes premières offres.
+            {t(
+              "Décris ton activité en quelques phrases : l'agent s'occupe du reste et t'affiche tes premières offres.",
+            )}
           </EmptyState>
         </div>
       </div>
@@ -183,18 +203,20 @@ export default function Radar() {
       <div className="container">
         <div className="page-head">
           <div>
-            <span className="eyebrow">{formatDate(new Date().toISOString(), { weekday: "long", year: undefined })}</span>
+            <span className="eyebrow">
+              {formatDate(new Date().toISOString(), { weekday: "long", year: undefined })}
+            </span>
             <h1 className="page-title">
               {greeting()}
-              {firstName ? `, ${firstName}` : ""}. <span className="serif">Voici ton radar.</span>
+              {firstName ? `, ${firstName}` : ""}. <span className="serif">{t("Voici ton radar.")}</span>
             </h1>
           </div>
           <div className="row">
             <ButtonLink to="/reglages" variant="ghost" size="sm" icon={<UserRoundCog />}>
-              Mon profil
+              {t("Mon profil")}
             </ButtonLink>
             <ButtonLink to="/constellation" variant="soft" size="sm">
-              Vue constellation
+              {t("Vue constellation")}
             </ButtonLink>
           </div>
         </div>
@@ -202,9 +224,9 @@ export default function Radar() {
         {user && !user.is_verified && (
           <Notice tone="info" icon={<MailWarning />}>
             <span>
-              Confirme ton adresse <strong>{user.email}</strong> pour recevoir tes alertes.{" "}
+              {t("Confirme ton adresse")} <strong>{user.email}</strong> {t("pour recevoir tes alertes.")}{" "}
               <button type="button" className="link" onClick={() => resend.mutate()} disabled={resend.isPending}>
-                Renvoyer l'e-mail
+                {t("Renvoyer l'e-mail")}
               </button>
             </span>
           </Notice>
@@ -212,9 +234,11 @@ export default function Radar() {
         {params.get("bienvenue") && (
           <Notice tone="success" icon={<Sparkles />}>
             <span>
-              Bienvenue ! L'agent compare ton profil aux offres ouvertes. Chaque matin, il cherchera les nouvelles pour toi.{" "}
+              {t(
+                "Bienvenue ! L'agent compare ton profil aux offres ouvertes. Chaque matin, il cherchera les nouvelles pour toi.",
+              )}{" "}
               <button type="button" className="link" onClick={() => setParams({}, { replace: true })}>
-                Fermer
+                {t("Fermer")}
               </button>
             </span>
           </Notice>
@@ -226,28 +250,28 @@ export default function Radar() {
               <RadarIcon />
             </span>
             <strong className="tnum">{summary.data?.unseen ?? "–"}</strong>
-            <span>offres pas encore vues</span>
+            <span>{t("offres pas encore vues")}</span>
           </div>
           <div className="kpi">
             <span className="kpi-icon tone-sun">
               <CalendarClock />
             </span>
             <strong className="tnum">{summary.data?.deadlines_this_week ?? "–"}</strong>
-            <span>dates limites cette semaine</span>
+            <span>{t("dates limites cette semaine")}</span>
           </div>
           <div className="kpi">
             <span className="kpi-icon tone-leaf">
               <Target />
             </span>
             <strong className="tnum">{summary.data?.best_score ?? "–"}</strong>
-            <span>meilleur score actuel</span>
+            <span>{t("meilleur score actuel")}</span>
           </div>
           <div className="kpi">
             <span className="kpi-icon tone-ocean">
               <Gauge />
             </span>
             <strong className="tnum">{summary.data?.new_today ?? "–"}</strong>
-            <span>nouvelles en 24&nbsp;h</span>
+            <span>{t("nouvelles en 24 h")}</span>
           </div>
         </div>
 
@@ -256,28 +280,43 @@ export default function Radar() {
         <div className="radar-toolbar">
           <Tabs tabs={tabs} value={view} onChange={setView} />
           <div className="row" style={{ gap: 10 }}>
-            <Select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Type d'offre" className="sort-select">
-              <option value="">Tous types</option>
+            <Select
+              value={kind}
+              onChange={(e) => setKind(e.target.value)}
+              aria-label={t("Type d'offre")}
+              className="sort-select"
+            >
+              <option value="">{t("Tous types")}</option>
               {taxonomy?.opportunity_kinds
                 .filter((k) => k.value !== "other")
                 .map((k) => (
                   <option key={k.value} value={k.value}>
-                    {k.label}
+                    {t(k.label)}
                   </option>
                 ))}
             </Select>
-            <Select value={sector} onChange={(e) => setSector(e.target.value)} aria-label="Secteur" className="sort-select">
-              <option value="">Tous secteurs</option>
+            <Select
+              value={sector}
+              onChange={(e) => setSector(e.target.value)}
+              aria-label={t("Secteur")}
+              className="sort-select"
+            >
+              <option value="">{t("Tous secteurs")}</option>
               {taxonomy?.sectors.map((s) => (
                 <option key={s.value} value={s.value}>
-                  {s.label}
+                  {t(s.label)}
                 </option>
               ))}
             </Select>
-            <Select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Trier" className="sort-select">
-              <option value="score">Meilleur score</option>
-              <option value="deadline">Date limite proche</option>
-              <option value="recent">Plus récentes</option>
+            <Select
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              aria-label={t("Trier")}
+              className="sort-select"
+            >
+              <option value="score">{t("Meilleur score")}</option>
+              <option value="deadline">{t("Date limite proche")}</option>
+              <option value="recent">{t("Plus récentes")}</option>
             </Select>
           </div>
         </div>
@@ -287,7 +326,7 @@ export default function Radar() {
             <>
               {waiting && (
                 <div className="scanning">
-                  <span className="scanning-ring" /> L'agent analyse les offres ouvertes pour ton profil…
+                  <span className="scanning-ring" /> {t("L'agent analyse les offres ouvertes pour ton profil…")}
                 </div>
               )}
               {Array.from({ length: 4 }, (_, i) => (
@@ -297,31 +336,35 @@ export default function Radar() {
           )}
           {!waiting &&
             list.data?.items.map((o) => (
-              <OpportunityCard key={o.id} opportunity={o} onFeedback={(value) => feedback.mutate({ id: o.id, value })} />
+              <OpportunityCard
+                key={o.id}
+                opportunity={o}
+                onFeedback={(value) => feedback.mutate({ id: o.id, value })}
+              />
             ))}
           {!waiting && list.data && list.data.items.length === 0 && (
             <div className="card">
               <EmptyState
                 icon={<RadarIcon />}
-                title={view === "active" ? "Pas encore d'offre pour ton profil" : "Rien dans cette catégorie"}
+                title={view === "active" ? t("Pas encore d'offre pour ton profil") : t("Rien dans cette catégorie")}
                 action={
                   view === "active" ? (
                     <div className="row" style={{ justifyContent: "center" }}>
                       <ButtonLink to="/reglages" variant="ghost">
-                        Élargir mon profil
+                        {t("Élargir mon profil")}
                       </ButtonLink>
-                      <ButtonLink to="/explorer">Explorer toutes les offres</ButtonLink>
+                      <ButtonLink to="/explorer">{t("Explorer toutes les offres")}</ButtonLink>
                     </div>
                   ) : (
                     <Button variant="ghost" onClick={() => setView("active")}>
-                      Voir les offres actives
+                      {t("Voir les offres actives")}
                     </Button>
                   )
                 }
               >
                 {view === "active"
-                  ? "L'agent cherche chaque matin. Ajoute des mots-clés ou des secteurs pour élargir la recherche."
-                  : "Change le statut d'une offre depuis sa fiche pour la retrouver ici."}
+                  ? t("L'agent cherche chaque matin. Ajoute des mots-clés ou des secteurs pour élargir la recherche.")
+                  : t("Change le statut d'une offre depuis sa fiche pour la retrouver ici.")}
               </EmptyState>
             </div>
           )}
@@ -331,7 +374,9 @@ export default function Radar() {
             <Pagination page={list.data.page} pages={list.data.pages} onChange={setPage} />
             {list.data.total > 0 && (
               <p className="tiny muted center" style={{ marginTop: 16 }}>
-                {plural(list.data.total, "offre")} · Les avis « Pertinent » et « Pas pour moi » affinent ton tri.
+                {t("{plural} · Les avis « Pertinent » et « Pas pour moi » affinent ton tri.", {
+                  plural: plural(list.data.total, "offre"),
+                })}
               </p>
             )}
           </>

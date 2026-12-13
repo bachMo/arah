@@ -10,6 +10,7 @@ import aiosmtplib
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from app.core.config import get_settings
+from app.core.i18n import normalize_locale, tr
 
 log = logging.getLogger("arah.email")
 
@@ -21,9 +22,16 @@ _env = Environment(
 )
 
 
-def render(template: str, **context: Any) -> tuple[str, str]:
+def render(template: str, *, locale: str | None = None, **context: Any) -> tuple[str, str]:
     settings = get_settings()
+    lang = normalize_locale(locale)
+
+    def _(text: str, **values: Any) -> str:
+        return tr(lang, text, **values)
+
     base = {
+        "_": _,
+        "lang": lang,
         "app_name": settings.app_name,
         "public_url": settings.public_url.rstrip("/"),
         "github_url": settings.github_url,
@@ -40,10 +48,11 @@ async def send_email(
     template: str,
     *,
     unsubscribe_url: str | None = None,
+    locale: str | None = None,
     **context: Any,
 ) -> bool:
     settings = get_settings()
-    html, text = render(template, subject=subject, unsubscribe_url=unsubscribe_url, **context)
+    html, text = render(template, locale=locale, subject=subject, unsubscribe_url=unsubscribe_url, **context)
     message = EmailMessage()
     name, address = parseaddr(settings.email_from)
     message["From"] = formataddr((name, address))

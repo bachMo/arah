@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { deadlineLabel } from "../lib/format";
+import { t } from "../i18n";
 
 export type Blip = { id: string; title: string; kind: string; deadline: string | null; score?: number | null };
 
@@ -85,7 +86,7 @@ export function RadarScope({ blips, labels = 3 }: { blips: Blip[]; labels?: numb
       </svg>
       <div className="radar-sweep" style={{ animationDelay: `${sweepDelay}s` }} aria-hidden />
       <div className="radar-center" aria-hidden>
-        <span>toi</span>
+        <span>{t("toi")}</span>
       </div>
       {points.map((p) => (
         <Link

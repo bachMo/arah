@@ -1,7 +1,9 @@
 import clsx from "clsx";
 import { Inbox, Plus, X } from "lucide-react";
 import {
+  cloneElement,
   forwardRef,
+  isValidElement,
   useId,
   useState,
   type ButtonHTMLAttributes,
@@ -80,14 +82,22 @@ export function Field({
   children: ReactNode;
   htmlFor?: string;
 }) {
+  const autoId = useId();
+  // Relie l'étiquette au champ (lecteurs d'écran, clic sur le libellé) même quand aucun id n'est fourni.
+  let control = children;
+  let target = htmlFor;
+  if (!target && label && isValidElement<{ id?: string }>(children) && typeof children.type !== "symbol") {
+    target = children.props.id ?? autoId;
+    if (!children.props.id) control = cloneElement(children, { id: target });
+  }
   return (
     <div className="field">
       {label && (
-        <label className="field-label" htmlFor={htmlFor}>
+        <label className="field-label" htmlFor={target}>
           {label}
         </label>
       )}
-      {children}
+      {control}
       {error ? <span className="field-error">{error}</span> : hint ? <span className="field-hint">{hint}</span> : null}
     </div>
   );
@@ -259,16 +269,19 @@ export function EmptyState({
   title,
   children,
   action,
+  as: Heading = "h3",
 }: {
   icon?: ReactNode;
   title: string;
   children?: ReactNode;
   action?: ReactNode;
+  /** h1 quand l'état vide occupe toute la page (page introuvable, erreur). */
+  as?: "h1" | "h2" | "h3";
 }) {
   return (
     <div className="empty">
       <div className="empty-icon">{icon ?? <Inbox />}</div>
-      <h3 style={{ fontSize: 20 }}>{title}</h3>
+      <Heading style={{ fontSize: 20 }}>{title}</Heading>
       {children && <p className="muted" style={{ maxWidth: 440 }}>{children}</p>}
       {action && <div style={{ marginTop: 8 }}>{action}</div>}
     </div>

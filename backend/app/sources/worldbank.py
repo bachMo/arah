@@ -8,7 +8,7 @@ from typing import Any, ClassVar
 
 import httpx
 
-from app.core.text import normalize, strip_html
+from app.core.text import html_to_text, normalize
 from app.sources.base import USER_AGENT, RawOpportunity, register
 from app.taxonomy import detect_country
 
@@ -89,7 +89,7 @@ class WorldBankAdapter:
         if not notice_id:
             return None
         title = (notice.get("bid_description") or notice.get("project_name") or "").strip()
-        body = strip_html(notice.get("notice_text"))
+        body = html_to_text(notice.get("notice_text"))
         deadline = (
             _parse_date(notice.get("submission_deadline_date"))
             or _parse_date(notice.get("deadline_date"))
@@ -99,18 +99,18 @@ class WorldBankAdapter:
         if deadline and published and deadline <= published:
             deadline = None
         kind = "consultancy" if "expression of interest" in notice_type else "tender"
-        description = " ".join(
-            part
-            for part in (
-                f"Projet : {notice.get('project_name')}." if notice.get("project_name") else "",
-                f"Méthode : {notice.get('procurement_method_name')}."
+        header = "\n".join(
+            line
+            for line in (
+                f"Projet : {notice.get('project_name')}" if notice.get("project_name") else "",
+                f"Méthode : {notice.get('procurement_method_name')}"
                 if notice.get("procurement_method_name")
                 else "",
-                f"Référence : {notice.get('bid_reference_no')}." if notice.get("bid_reference_no") else "",
-                body,
+                f"Référence : {notice.get('bid_reference_no')}" if notice.get("bid_reference_no") else "",
             )
-            if part
+            if line
         )
+        description = "\n\n".join(part for part in (header, body) if part)
         return RawOpportunity(
             external_id=notice_id,
             title=title[:590] or notice_id,

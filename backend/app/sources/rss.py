@@ -9,7 +9,7 @@ from typing import Any, ClassVar
 import feedparser
 import httpx
 
-from app.core.text import fingerprint, strip_html
+from app.core.text import fingerprint, html_to_text, strip_html
 from app.sources.base import USER_AGENT, RawOpportunity, register
 
 
@@ -43,8 +43,8 @@ class RssAdapter:
             link = entry.get("link", "")
             content = ""
             if entry.get("content"):
-                content = " ".join(strip_html(c.get("value", "")) for c in entry.content)
-            description = content or strip_html(entry.get("summary", ""))
+                content = "\n\n".join(html_to_text(c.get("value", "")) for c in entry.content)
+            description = content or html_to_text(entry.get("summary", ""))
             external_id = entry.get("id") or link or fingerprint(title)
             items.append(
                 RawOpportunity(

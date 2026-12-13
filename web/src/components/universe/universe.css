@@ -856,8 +856,22 @@
     padding: 22px;
   }
   .u-banner {
-    bottom: calc(70px + env(safe-area-inset-bottom));
+    top: calc(84px + env(safe-area-inset-top));
+    bottom: auto;
+    left: 16px;
+    right: 16px;
+    transform: none;
+    max-width: none;
+    flex-wrap: wrap;
+    row-gap: 6px;
     font-size: 12px;
+    line-height: 1.45;
+  }
+  .u-banner span {
+    flex: 1 1 200px;
+  }
+  .u-banner .u-link {
+    margin-left: 25px;
   }
   .u-visor svg {
     inset: 8px;

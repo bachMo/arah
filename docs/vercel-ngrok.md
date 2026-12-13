@@ -5,7 +5,7 @@ sont exposées par un tunnel [ngrok](https://ngrok.com). Pour une vraie mise en 
 déploiement sur serveur décrit dans le [README](../README.md#déploiement).
 
 ```
-navigateur ──► https://arah.vercel.app ──► /api/* relayé par web/middleware.ts ──► https://xxx.ngrok-free.app ──► API (localhost:8000)
+navigateur ──► https://araah.site ──► /api/* relayé par web/middleware.ts ──► https://xxx.ngrok-free.app ──► API (localhost:8000)
 ```
 
 Le site et l'API partagent la même origine pour le navigateur : le cookie de session et la protection CSRF
@@ -13,12 +13,12 @@ fonctionnent sans réglage CORS particulier.
 
 ## 1. L'API en local
 
-Dans `.env` (remplace `arah.vercel.app` par l'adresse de ton projet Vercel) :
+Dans `.env` (remplace `araah.site` par l'adresse de ton site) :
 
 ```env
-PUBLIC_URL=https://arah.vercel.app
-API_URL=https://arah.vercel.app
-CORS_ORIGINS=https://arah.vercel.app,http://localhost:5173
+PUBLIC_URL=https://araah.site
+API_URL=https://araah.site
+CORS_ORIGINS=https://araah.site,http://localhost:5173
 TRUST_PROXY=true
 ```
 

@@ -5,12 +5,9 @@ import { Button, Field, Input, Notice } from "../../components/ui";
 import { api, errorMessage } from "../../lib/api";
 import { homePath, useAuth } from "../../lib/auth";
 import { useConfig, useDocumentTitle } from "../../lib/hooks";
+import { safeNext } from "../../lib/safeRedirect";
 import type { User } from "../../lib/types";
 import { AuthShell, GoogleButton, OrDivider } from "./AuthShell";
-
-function safeNext(value: string | null): string | null {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : null;
-}
 
 export default function Login() {
   useDocumentTitle("Se connecter");

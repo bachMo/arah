@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
@@ -45,6 +46,42 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if scheduler:
         scheduler.shutdown(wait=False)
     await engine.dispose()
+
+
+def french_validation_message(err: dict[str, Any], field: str) -> str:
+    """Messages de validation en français, lisibles par tout le monde."""
+    kind = str(err.get("type", ""))
+    ctx = err.get("ctx") or {}
+    message = str(err.get("msg", ""))
+    if field.split(".")[-1] == "token":
+        return "Ce lien n'est pas valide ou a expiré. Demande-en un nouveau."
+    if "email" in message.lower() and kind.startswith("value_error"):
+        return "Adresse e-mail invalide."
+    if kind == "value_error":
+        return message.removeprefix("Value error, ") or "Valeur invalide."
+    if kind == "missing":
+        return "Ce champ est obligatoire."
+    if kind == "string_too_short":
+        return f"Trop court : au moins {ctx.get('min_length', 1)} caractères."
+    if kind == "string_too_long":
+        return f"Trop long : au plus {ctx.get('max_length')} caractères."
+    if kind in ("int_parsing", "float_parsing", "int_type", "float_type", "decimal_parsing"):
+        return "Un nombre est attendu."
+    if kind in ("greater_than", "greater_than_equal"):
+        return "Valeur trop petite."
+    if kind in ("less_than", "less_than_equal"):
+        return "Valeur trop grande."
+    if kind in ("enum", "literal_error"):
+        return "Valeur non autorisée."
+    if kind.startswith("uuid"):
+        return "Identifiant invalide."
+    if kind.startswith(("date", "datetime")):
+        return "Date invalide."
+    if kind in ("too_long",):
+        return "Trop d'éléments."
+    if kind in ("json_invalid", "model_attributes_type", "dict_type"):
+        return "Requête invalide."
+    return "Valeur invalide."
 
 
 def create_app() -> FastAPI:
@@ -92,11 +129,17 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(RequestValidationError)
     async def validation_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+        raw = exc.errors()
+        # Un identifiant mal formé dans l'adresse (lien tronqué, copié à moitié) : c'est une page introuvable.
+        if any(err.get("loc", ("",))[0] == "path" for err in raw):
+            return JSONResponse(
+                {"detail": "Cette page n'existe pas ou plus. Le lien est peut-être incomplet."},
+                status.HTTP_404_NOT_FOUND,
+            )
         errors = []
-        for err in exc.errors():
+        for err in raw:
             field = ".".join(str(p) for p in err.get("loc", []) if p not in ("body", "query", "path"))
-            message = str(err.get("msg", "Valeur invalide")).removeprefix("Value error, ")
-            errors.append({"field": field, "message": message})
+            errors.append({"field": field, "message": french_validation_message(err, field)})
         first = errors[0]["message"] if errors else "Données invalides."
         return JSONResponse({"detail": first, "errors": errors}, status.HTTP_422_UNPROCESSABLE_CONTENT)
 

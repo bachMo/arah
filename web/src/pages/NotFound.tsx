@@ -7,6 +7,7 @@ export function NotFound() {
   return (
     <div className="page container">
       <EmptyState
+        as="h1"
         icon={<Compass />}
         title="Cette page n'existe pas (ou plus)"
         action={<ButtonLink to="/">Revenir à l'accueil</ButtonLink>}

@@ -385,7 +385,7 @@ export default function Prepare() {
                   Copier
                 </Button>
               </div>
-              <Textarea className="letter" value={draft.letter} onChange={(e) => edit({ letter: e.target.value })} rows={22} />
+              <Textarea className="letter" value={draft.letter} onChange={(e) => edit({ letter: e.target.value })} rows={22} aria-label={isJob ? "Lettre de motivation" : "Lettre de soumission"} />
               <span className="tiny muted">{draft.letter.split(/\s+/).filter(Boolean).length} mots</span>
             </section>
             <section className="card card-pad letter-card">

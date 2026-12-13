@@ -77,6 +77,10 @@ def extract_article_text(html: str) -> str:
             continue
         if node.name == "li":
             lines.append(f"• {text}")
+        elif node.name in ("h2", "h3", "h4", "h5"):
+            if lines and lines[-1] != "":
+                lines.append("")
+            lines.extend([f"## {text}", ""])
         else:
             if lines and lines[-1] != "":
                 lines.append("")

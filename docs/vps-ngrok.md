@@ -5,7 +5,7 @@ toucher aux ports 80 et 443. Un tunnel [ngrok](https://ngrok.com) donne à l'API
 site publié sur Vercel relaie `/api/*` vers elle (`web/middleware.ts`).
 
 ```
-navigateur ──► https://arah.vercel.app ──► /api/* relayé par web/middleware.ts ──► https://xxx.ngrok-free.app ──► conteneur ngrok ──► api:8000
+navigateur ──► https://araah.site ──► /api/* relayé par web/middleware.ts ──► https://xxx.ngrok-free.app ──► conteneur ngrok ──► api:8000
 ```
 
 Le fichier utilisé est `docker-compose.vps.yml` :
@@ -35,14 +35,14 @@ cp .env.example .env
 nano .env
 ```
 
-Dans `.env` (remplace `arah.vercel.app` par l'adresse de ton projet Vercel) :
+Dans `.env` (remplace `araah.site` par l'adresse de ton site) :
 
 ```env
 ENVIRONMENT=production
 SECRET_KEY=<python3 -c "import secrets; print(secrets.token_urlsafe(48))">
-PUBLIC_URL=https://arah.vercel.app
-API_URL=https://arah.vercel.app
-CORS_ORIGINS=https://arah.vercel.app
+PUBLIC_URL=https://araah.site
+API_URL=https://araah.site
+CORS_ORIGINS=https://araah.site
 POSTGRES_PASSWORD=<mot de passe solide>
 DEMO_DATA=false
 ADMIN_EMAILS=<ton adresse>

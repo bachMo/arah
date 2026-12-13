@@ -24,6 +24,7 @@ import {
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { DeadlineBadge, JobBadges, KindBadge, OpportunityCard, placeLabel, ScoreRing, STATUS_LABELS } from "../components/Opportunity";
+import { OfferText } from "../components/OfferText";
 import { Button, ButtonLink, EmptyState, Skeleton } from "../components/ui";
 import { api, ApiError, errorMessage } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -83,6 +84,7 @@ export default function OpportunityPage() {
     return (
       <div className="page container">
         <EmptyState
+          as="h1"
           title={notFound ? "Cette offre n'existe plus" : "Impossible de charger cette offre"}
           action={<ButtonLink to="/explorer">Voir les autres offres</ButtonLink>}
         >
@@ -183,7 +185,7 @@ export default function OpportunityPage() {
                 <h2>Comment postuler</h2>
                 <div className="apply-box">
                   <Send />
-                  <p>{o.apply_info}</p>
+                  <OfferText text={o.apply_info} />
                 </div>
               </section>
             )}
@@ -216,9 +218,7 @@ export default function OpportunityPage() {
               <section className="detail-section">
                 <h2>{isJob ? "Texte complet de l'offre" : "Texte complet de l'avis"}</h2>
                 {expanded && (
-                  <div id="full-text" className="detail-description">
-                    <p>{o.description}</p>
-                  </div>
+                  <OfferText id="full-text" className="detail-description" text={o.description} />
                 )}
                 <Button
                   variant="ghost"

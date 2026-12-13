@@ -12,7 +12,7 @@ from typing import Any, ClassVar
 import httpx
 
 from app.core.config import get_settings
-from app.core.text import normalize, strip_html
+from app.core.text import html_to_text, normalize, strip_html
 from app.sources.base import USER_AGENT, RawOpportunity, register
 
 API_URL = "https://api.reliefweb.int/v2/jobs"
@@ -120,7 +120,7 @@ class ReliefWebAdapter:
             title = strip_html(str(fields.get("title") or ""))
             if not title:
                 continue
-            description = strip_html(str(fields.get("body") or ""))
+            description = html_to_text(str(fields.get("body") or ""))
             job_type = normalize(_first(fields.get("type"), "name"))
             iso3 = _first(fields.get("country"), "iso3").upper()
             dates = fields.get("date") or {}
@@ -141,7 +141,7 @@ class ReliefWebAdapter:
                         _first(fields.get("experience"), "name").lower()
                     ),
                     location=_first(fields.get("city"), "name")[:160],
-                    apply_info=strip_html(str(fields.get("how_to_apply") or ""))[:8000],
+                    apply_info=html_to_text(str(fields.get("how_to_apply") or ""))[:8000],
                 )
             )
         return items

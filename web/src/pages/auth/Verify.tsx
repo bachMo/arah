@@ -27,7 +27,11 @@ export default function Verify() {
   }, [token, mutation]);
 
   return (
-    <AuthShell title={mutation.isSuccess ? "Adresse confirmée" : "Confirmation en cours"}>
+    <AuthShell
+      title={
+        mutation.isSuccess ? "Adresse confirmée" : mutation.isError || !token ? "Lien de confirmation invalide" : "Confirmation en cours"
+      }
+    >
       {mutation.isPending && (
         <div className="row">
           <span className="spinner" /> Vérification du lien…

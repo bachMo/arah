@@ -11,6 +11,7 @@ export default function Unsubscribe() {
     <div className="page container">
       <div className="card" style={{ maxWidth: 620, margin: "0 auto" }}>
         <EmptyState
+          as="h1"
           icon={ok ? <BellOff /> : <CircleAlert />}
           title={ok ? "C'est noté, tu ne recevras plus d'alertes" : "Ce lien de désinscription n'est pas valide"}
           action={<ButtonLink to="/reglages">Régler mes alertes</ButtonLink>}

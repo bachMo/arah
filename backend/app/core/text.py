@@ -251,6 +251,99 @@ def clean_text(value: str | None) -> str:
     return _WS.sub(" ", unescape_html(value).replace("\u00a0", " ")).strip()
 
 
+_HEADING_TAGS = ("h1", "h2", "h3", "h4", "h5", "h6")
+_BLOCK_TAGS = (
+    "p",
+    "div",
+    "section",
+    "article",
+    "header",
+    "footer",
+    "ul",
+    "ol",
+    "table",
+    "tr",
+    "blockquote",
+    "pre",
+    "dl",
+    "dt",
+    "dd",
+    "hr",
+)
+_MD_LINK = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
+_MD_HEADING = re.compile(r"^#{1,6}\s+")
+_MD_BULLET = re.compile(r"^(?:[-*+]|\d+[.)])\s+")
+_TIGHT_LIST = re.compile(r"(^|\n)(• [^\n]*)\n\n(?=• )")
+_MD_EMPHASIS = re.compile(r"(\*\*|__)(.+?)\1")
+
+
+def tidy_paragraphs(text: str) -> str:
+    """Garde les paragraphes (ligne vide) et les retours à la ligne, sans espaces superflus."""
+    text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\u00a0", " ")
+    out: list[str] = []
+    blank = False
+    for raw in text.split("\n"):
+        line = re.sub(r"[ \t\f\v]+", " ", raw).strip()
+        if not line:
+            blank = bool(out)
+            continue
+        if blank:
+            out.append("")
+            blank = False
+        out.append(line)
+    return "\n".join(out)
+
+
+def _markdown_to_text(text: str) -> str:
+    lines: list[str] = []
+    for raw in text.split("\n"):
+        line = raw.strip()
+        line = _MD_LINK.sub(r"\1 (\2)", line)
+        line = _MD_EMPHASIS.sub(r"\2", line)
+        if _MD_HEADING.match(line):
+            heading = _MD_HEADING.sub("", line).strip(" #")
+            lines.extend(["", f"## {heading}", ""] if heading else [""])
+        elif _MD_BULLET.match(line):
+            lines.append("• " + _MD_BULLET.sub("", line))
+        else:
+            lines.append(line)
+    return "\n".join(lines)
+
+
+def html_to_text(value: str | None) -> str:
+    """Convertit du HTML (ou du Markdown) en texte lisible qui garde sa structure.
+
+    Paragraphes séparés par une ligne vide, puces « • » pour les listes et
+    « ## » devant les intertitres : la fiche d'une offre s'en sert pour la mise en page.
+    """
+    if not value:
+        return ""
+    if not re.search(r"</?[a-zA-Z][^>]*>", value):
+        return tidy_paragraphs(_markdown_to_text(unescape_html(value)))
+    soup = BeautifulSoup(value, "html.parser")
+    for tag in soup(["script", "style", "noscript"]):
+        tag.decompose()
+    for br in soup.find_all("br"):
+        br.replace_with("\n")
+    for heading in soup.find_all(_HEADING_TAGS):
+        text = clean_text(heading.get_text(" "))
+        heading.replace_with(f"\n\n## {text}\n\n" if text else "\n\n")
+    for item in soup.find_all("li"):
+        item.insert(0, "\n• ")
+        item.append("\n")
+    for cell in soup.find_all(["td", "th"]):
+        cell.append(" ")
+    for block in soup.find_all(_BLOCK_TAGS):
+        block.insert(0, "\n\n")
+        block.append("\n\n")
+    text = unescape_html(soup.get_text())
+    text = tidy_paragraphs(re.sub(r"•\s*\n+\s*", "• ", text))
+    previous = None
+    while previous != text:
+        previous, text = text, _TIGHT_LIST.sub(r"\1\2\n", text)
+    return text
+
+
 def strip_html(value: str | None) -> str:
     if not value:
         return ""

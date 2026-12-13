@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /radar
+Disallow: /coffre
+Disallow: /reglages
+Disallow: /preparer/
+Disallow: /mes-offres
+Disallow: /bienvenue
+Disallow: /reinitialiser
+Disallow: /verifier
+Disallow: /desabonnement
+
+Sitemap: https://araah.site/sitemap.xml

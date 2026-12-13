@@ -61,7 +61,7 @@ async def _full_text(limit: int) -> None:
     import httpx
 
     from app.core.config import get_settings
-    from app.core.text import strip_html
+    from app.core.text import html_to_text
     from app.models import Opportunity, Source
     from app.sources.fulltext import fetch_article_text, looks_truncated
 
@@ -81,7 +81,7 @@ async def _full_text(limit: int) -> None:
             timeout=settings.source_timeout_seconds, follow_redirects=True
         ) as client:
             for opp in rows:
-                current = strip_html(opp.description)
+                current = html_to_text(opp.description)
                 if current != opp.description:
                     opp.description = current
                     cleaned += 1

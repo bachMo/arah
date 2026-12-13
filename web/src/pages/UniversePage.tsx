@@ -48,5 +48,10 @@ export default function UniversePage() {
     );
   }
 
-  return <Universe data={query.data} sunName={query.data.personal ? "Toi" : "Arah!"} onExit={exit} />;
+  return (
+    <>
+      <h1 className="sr-only">Univers des opportunités</h1>
+      <Universe data={query.data} sunName={query.data.personal ? "Toi" : "Arah!"} onExit={exit} />
+    </>
+  );
 }

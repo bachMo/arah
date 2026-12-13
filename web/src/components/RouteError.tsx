@@ -17,6 +17,7 @@ export function RouteError() {
   return (
     <div className="page container">
       <EmptyState
+        as="h1"
         icon={chunk ? <RefreshCw /> : <TriangleAlert />}
         title={
           chunk

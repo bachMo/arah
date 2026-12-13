@@ -222,7 +222,7 @@ export function Universe({ data, sunName, onExit }: Props) {
           )}
         </div>
         <div className="u-actions">
-          <button type="button" className="u-btn" onClick={() => setLegend(true)}>
+          <button type="button" className="u-btn" onClick={() => setLegend(true)} aria-label="Légende">
             <BookOpen size={15} /> <span>Légende</span>
           </button>
           <button type="button" className="u-btn" onClick={onExit} aria-label="Quitter l'univers">

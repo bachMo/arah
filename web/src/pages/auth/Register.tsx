@@ -5,6 +5,7 @@ import { Button, Field, Input, Notice } from "../../components/ui";
 import { api, ApiError, errorMessage } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useConfig, useDocumentTitle } from "../../lib/hooks";
+import { safeNext } from "../../lib/safeRedirect";
 import type { User } from "../../lib/types";
 import { AuthShell, GoogleButton, OrDivider } from "./AuthShell";
 
@@ -30,8 +31,7 @@ export default function Register() {
     mutationFn: () => api.post<User>("/auth/register", form),
     onSuccess: (user) => {
       setUser(user);
-      const next = params.get("suite");
-      navigate(next && next.startsWith("/") && !next.startsWith("//") ? next : "/bienvenue", { replace: true });
+      navigate(safeNext(params.get("suite")) ?? "/bienvenue", { replace: true });
     },
   });
   const fields = mutation.error instanceof ApiError ? mutation.error.fields : {};

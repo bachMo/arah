@@ -226,6 +226,29 @@ def top_terms(value: str, limit: int = 12) -> list[str]:
     return [term for term, _ in Counter(tokens(value, min_len=4)).most_common(limit)]
 
 
+_WORD = re.compile(r"[^\W\d_][\w'’-]*", re.UNICODE)
+_ELISION = re.compile(r"^(?:[dljnsmtc]|qu|jusqu|lorsqu|puisqu)['’]", re.IGNORECASE)
+
+
+def display_terms(
+    value: str, limit: int = 12, *, exclude: frozenset[str] | set[str] = frozenset()
+) -> list[str]:
+    """Mots les plus fréquents d'un texte, écrits comme dans le texte (accents conservés), sans mots vides.
+
+    ``exclude`` contient des formes normalisées (sans accents) à écarter : villes, pays, mots trop généraux.
+    """
+    counts: Counter[str] = Counter()
+    shown: dict[str, str] = {}
+    for word in _WORD.findall(value or ""):
+        word = _ELISION.sub("", word).strip("'’-")
+        key = normalize(word)
+        if len(key) < 4 or key in STOPWORDS or key in exclude:
+            continue
+        counts[key] += 1
+        shown.setdefault(key, word.lower())
+    return [shown[key] for key, _ in counts.most_common(limit)]
+
+
 def contains_term(normalized_text: str, term: str) -> bool:
     needle = normalize(term)
     if not needle:
@@ -385,3 +408,22 @@ def clean_list(values: list[str] | None, *, limit: int = 30, max_len: int = 120)
         if len(out) >= limit:
             break
     return out
+
+
+_FR_WORDS = frozenset({"le", "la", "les", "des", "et", "pour", "une", "du", "dans", "avec", "aux", "sur"})
+_EN_WORDS = frozenset({"the", "and", "for", "with", "of", "to", "will", "is", "are", "in", "this", "on"})
+_ES_WORDS = frozenset({"el", "los", "las", "y", "para", "con", "del", "una", "en", "por", "que", "se"})
+
+
+def guess_language(text: str, default: str = "fr") -> str:
+    """Langue d'un texte (fr, en ou es) d'après ses mots les plus courants."""
+    words = normalize(text[:2000]).split()
+    if not words:
+        return default
+    scores = {
+        "fr": sum(w in _FR_WORDS for w in words),
+        "en": sum(w in _EN_WORDS for w in words),
+        "es": sum(w in _ES_WORDS for w in words),
+    }
+    best = max(scores, key=lambda k: scores[k])
+    return best if scores[best] > 0 else default

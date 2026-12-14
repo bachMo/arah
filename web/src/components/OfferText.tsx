@@ -25,10 +25,20 @@ function isAllCaps(text: string) {
   return !/\p{Ll}/u.test(text);
 }
 
-export function OfferText({ text, id, className }: { text: string; id?: string; className?: string }) {
+export function OfferText({
+  text,
+  id,
+  className,
+  lang,
+}: {
+  text: string;
+  id?: string;
+  className?: string;
+  lang?: string;
+}) {
   const blocks = useMemo(() => parseOfferText(text), [text]);
   return (
-    <div id={id} className={["offer-text", className].filter(Boolean).join(" ")}>
+    <div id={id} lang={lang} className={["offer-text", className].filter(Boolean).join(" ")}>
       {blocks.map((block, index) => {
         switch (block.type) {
           case "label":

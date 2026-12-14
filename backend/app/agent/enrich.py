@@ -29,6 +29,8 @@ from app.taxonomy import (
 
 class EnrichmentOut(BaseModel):
     summary: str = ""
+    summary_en: str = ""
+    summary_es: str = ""
     kind: str = "other"
     sectors: list[str] = Field(default_factory=list)
     budget_amount: int | None = None
@@ -99,6 +101,12 @@ def apply_job_rules(opp: Opportunity, text: str) -> None:
 def apply_llm(opp: Opportunity, data: EnrichmentOut, model: str) -> None:
     if data.summary.strip():
         opp.summary = data.summary.strip()[:1200]
+        translations = {
+            lang: text.strip()[:1200]
+            for lang, text in (("en", data.summary_en), ("es", data.summary_es))
+            if text and text.strip()
+        }
+        opp.summary_i18n = translations
     if data.kind in OpportunityKind._value2member_map_:
         opp.kind = OpportunityKind(data.kind)
     sectors = [s for s in data.sectors if s in SECTOR_BY_SLUG][:3]
@@ -148,7 +156,7 @@ async def enrich_with_llm(session: AsyncSession, llm: LLMService, opp: Opportuni
         prompt=prompt,
         schema=EnrichmentOut,
         tier="fast",
-        max_tokens=900,
+        max_tokens=1200,
         run_id=run_id,
     )
     if data is None:

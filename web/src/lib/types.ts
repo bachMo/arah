@@ -89,6 +89,8 @@ export type Opportunity = {
   kind: string;
   sectors: string[];
   summary: string;
+  summary_i18n?: Record<string, string>;
+  language?: string;
   budget_amount: number | null;
   budget_currency: string | null;
   budget_xof: number | null;

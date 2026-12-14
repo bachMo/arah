@@ -1,11 +1,14 @@
-import { intlLocale, t } from "../i18n";
+import { intlLocale, t, getLang } from "../i18n";
 
 export function formatNumber(value: number | null | undefined): string {
   return value == null ? "—" : new Intl.NumberFormat(intlLocale()).format(value).replace(/\u202f/g, " ");
 }
 
-export function formatXof(value: number | null | undefined, { short = true } = {}): string {
-  if (value == null || value === 0) return t("Montant non précisé");
+export function formatXof(
+  value: number | null | undefined,
+  { short = true, zero = false }: { short?: boolean; zero?: boolean } = {},
+): string {
+  if (value == null || value === 0) return zero ? t("{amount} F CFA", { amount: "0" }) : t("Montant non précisé");
   if (short) {
     if (value >= 1_000_000_000) return t("{amount} Md F CFA", { amount: trim(value / 1_000_000_000) });
     if (value >= 1_000_000) return t("{amount} M F CFA", { amount: trim(value / 1_000_000) });
@@ -97,4 +100,18 @@ export function initials(name: string, email: string): string {
   const source = name.trim() || email;
   const parts = source.split(/[\s@._-]+/).filter(Boolean);
   return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?";
+}
+
+/** Résumé d'une offre dans la langue du site quand l'Analyste l'a traduit, sinon le résumé d'origine. */
+export function summaryOf(o: { summary: string; summary_i18n?: Record<string, string> }): string {
+  const lang = getLang();
+  return (lang !== "fr" && o.summary_i18n?.[lang]) || o.summary;
+}
+
+/** Langue réelle du résumé affiché (attribut lang), pour les lecteurs d'écran et la traduction du navigateur. */
+export function summaryLang(o: { summary_i18n?: Record<string, string>; language?: string }): string | undefined {
+  const lang = getLang();
+  if (lang !== "fr" && o.summary_i18n?.[lang]) return lang;
+  if (o.summary_i18n && Object.keys(o.summary_i18n).length) return "fr";
+  return o.language;
 }

@@ -9,7 +9,7 @@ import { useAuth } from "../lib/auth";
 import { formatNumber, formatXof } from "../lib/format";
 import { useDocumentTitle, useTaxonomy } from "../lib/hooks";
 import type { Observatory as ObservatoryData, Position } from "../lib/types";
-import { t } from "../i18n";
+import { t, tp } from "../i18n";
 
 function Trend({ value, previous }: { value: number; previous: number }) {
   if (previous === 0) return <span className="trend flat">{t("nouveau")}</span>;
@@ -109,7 +109,17 @@ function MyPosition() {
                   </span>
                   <div>
                     <strong>{t(g.label)}</strong>
-                    <span className="small muted">{g.hint}</span>
+                    <span className="small muted">
+                      {g.kind === "document"
+                        ? tp(
+                            g.offers,
+                            "Ajoute-le à ton coffre (ou vérifie sa validité) : {count} offre le demande.",
+                            "Ajoute-le à ton coffre (ou vérifie sa validité) : {count} offres le demandent.",
+                          )
+                        : t("Compétence demandée dans {count} offres de ton secteur, absente de ton profil.", {
+                            count: g.offers,
+                          })}
+                    </span>
                   </div>
                   <span className="gap-count tnum">+{g.offers}</span>
                 </li>
@@ -216,7 +226,7 @@ export default function Observatory() {
           <section className="card card-pad">
             <span className="card-label">{t("Types d'offres")}</span>
             {data ? (
-              <Donut items={data.by_kind.map((k) => ({ label: k.label, value: k.count }))} centerLabel="offres" />
+              <Donut items={data.by_kind.map((k) => ({ label: k.label, value: k.count }))} centerLabel={t("offres")} />
             ) : (
               <Skeleton height={200} />
             )}

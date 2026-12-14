@@ -18,6 +18,7 @@ from app.api import (
     admin_users,
     auth,
     jobs,
+    mcp,
     opportunities,
     prepare,
     profile,
@@ -31,7 +32,7 @@ from app.core.logging import setup_logging
 from app.core.security import CSRF_HEADER, SESSION_COOKIE
 
 log = logging.getLogger("arah")
-CSRF_EXEMPT = {"/api/donations/ipn", "/api/alerts/unsubscribe"}
+CSRF_EXEMPT = {"/api/donations/ipn", "/api/alerts/unsubscribe", "/api/mcp"}
 
 
 @asynccontextmanager
@@ -167,6 +168,7 @@ def create_app() -> FastAPI:
         admin,
         admin_users,
         jobs,
+        mcp,
     ):
         app.include_router(module.router, prefix="/api")
     return app

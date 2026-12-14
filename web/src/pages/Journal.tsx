@@ -8,6 +8,7 @@ import { formatDate, formatNumber, formatTime, formatXof, relativeTime } from ".
 import { useDocumentTitle } from "../lib/hooks";
 import type { AgentRun, Transparency } from "../lib/types";
 import { t } from "../i18n";
+import { translateLog } from "../i18n/generated";
 
 const AGENT_META: Record<string, { icon: typeof Eye; tone: string }> = {
   Veilleur: { icon: ScanSearch, tone: "ocean" },
@@ -51,7 +52,7 @@ function RunLog({ run }: { run: AgentRun }) {
                 <strong>{t(step.agent)}</strong>
                 <span className="mono">{formatTime(step.t)}</span>
               </div>
-              <p>{step.message}</p>
+              <p>{translateLog(step.message)}</p>
             </div>
           </li>
         );
@@ -197,7 +198,7 @@ export default function Journal() {
                         )}
                       />
                       <div>
-                        <strong>{s.name}</strong>
+                        <strong>{t(s.name)}</strong>
                         <span className="tiny muted">
                           {s.last_status === "error"
                             ? t("Injoignable au dernier passage")
@@ -213,7 +214,7 @@ export default function Journal() {
                           target="_blank"
                           rel="noreferrer"
                           aria-label={t("Site de {name}", {
-                            name: s.name,
+                            name: t(s.name),
                           })}
                           className="icon-btn subtle"
                         >
@@ -242,9 +243,7 @@ export default function Journal() {
                             number: formatNumber(u.calls),
                           })}
                         </span>
-                        <strong className="tnum">
-                          {formatXof(u.cost_xof, { short: false }).replace("Montant non précisé", "0 F CFA")}
-                        </strong>
+                        <strong className="tnum">{formatXof(u.cost_xof, { short: false, zero: true })}</strong>
                       </li>
                     ))}
                   </ul>

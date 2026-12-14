@@ -194,6 +194,8 @@ class OpportunityOut(ORM):
     kind: str
     sectors: list[str]
     summary: str
+    summary_i18n: dict[str, str] = {}
+    language: str = "fr"
     budget_amount: int | None
     budget_currency: str | None
     budget_xof: int | None
@@ -213,7 +215,6 @@ class OpportunityDetail(OpportunityOut):
     documents_required: list[str]
     eligibility: list[str]
     keywords: list[str]
-    language: str
     enrichment_method: str
     apply_info: str = ""
     has_preparation: bool = False

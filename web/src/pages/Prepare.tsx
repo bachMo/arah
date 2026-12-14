@@ -369,7 +369,7 @@ export default function Prepare() {
                         "Ajoute le dossier d'appel d'offres (PDF) pour une matrice d'exigences complète, reliée aux pages du dossier.",
                       )
                     : t(
-                        "Le Rédacteur propose une base solide à partir de l'avis et de ton profil. Ajoute une clé d'IA pour des brouillons sur mesure.",
+                        "Le Rédacteur propose une base solide à partir de l'avis et de ton profil : liste des pièces, matrice d'exigences et plan de réponse.",
                       )}
               </p>
             </div>

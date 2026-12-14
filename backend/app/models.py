@@ -207,6 +207,8 @@ class Opportunity(Base):
     language: Mapped[str] = mapped_column(String(8), default="fr")
     description: Mapped[str] = mapped_column(Text, default="")
     summary: Mapped[str] = mapped_column(Text, default="")
+    # Résumé traduit pour les comptes en anglais et en espagnol : {"en": "...", "es": "..."}
+    summary_i18n: Mapped[dict[str, str]] = mapped_column(JSONB, default=dict, server_default="{}")
     budget_amount: Mapped[int | None] = mapped_column(BigInteger)
     budget_currency: Mapped[str | None] = mapped_column(String(8))
     budget_xof: Mapped[int | None] = mapped_column(BigInteger, index=True)

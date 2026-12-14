@@ -11,7 +11,7 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { deadlineLabel, formatMoney, formatShortDate, scoreTone } from "../lib/format";
+import { deadlineLabel, formatMoney, formatShortDate, scoreTone, summaryLang, summaryOf } from "../lib/format";
 import { useTaxonomy } from "../lib/hooks";
 import type { Opportunity } from "../lib/types";
 import { t } from "../i18n";
@@ -132,7 +132,9 @@ export function OpportunityCard({ opportunity: o, onFeedback, compact }: CardPro
           {o.is_demo && <span className="badge badge-outline">{t("Démo")}</span>}
           {match?.status && match.status !== "new" && <StatusBadge status={match.status} />}
         </div>
-        <h3 className="opp-card-title">{o.title}</h3>
+        <h3 className="opp-card-title" lang={o.language}>
+          {o.title}
+        </h3>
         <div className="opp-card-meta">
           {o.issuer && (
             <span>
@@ -163,7 +165,9 @@ export function OpportunityCard({ opportunity: o, onFeedback, compact }: CardPro
             ))}
           </ul>
         ) : !compact && o.summary ? (
-          <p className="opp-card-summary">{o.summary}</p>
+          <p className="opp-card-summary" lang={summaryLang(o)}>
+            {summaryOf(o)}
+          </p>
         ) : null}
       </div>
       <div className="opp-card-side">

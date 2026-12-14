@@ -16,13 +16,14 @@ from app.agent.prompts import (
     PROFILE_SYSTEM,
     SECTOR_LIST,
 )
-from app.core.text import clean_list, normalize, top_terms
+from app.core.text import clean_list, display_terms, normalize
 from app.core.text import contains_term as _contains
 from app.llm.service import LLMService, wrap_untrusted
 from app.taxonomy import (
     _CONTRACT_RULES,
     CANDIDATE_DEFAULT_KINDS,
     CONTRACT_TYPES,
+    COUNTRIES,
     COUNTRY_BY_CODE,
     EXPERIENCE_LEVELS,
     OPPORTUNITY_KINDS,
@@ -96,12 +97,61 @@ _ORG_HINTS = [
 ]
 
 
+# Lieux et mots trop généraux pour servir de compétences ou de mots-clés (formes normalisées).
+_PLACES = frozenset(
+    {normalize(alias) for country in COUNTRIES for alias in country.aliases}
+    | {
+        "dakar",
+        "thies",
+        "saint-louis",
+        "ziguinchor",
+        "abidjan",
+        "bamako",
+        "ouagadougou",
+        "conakry",
+        "niamey",
+        "lome",
+        "cotonou",
+        "nouakchott",
+        "banjul",
+        "bissau",
+        "accra",
+        "lagos",
+        "afrique",
+        "ouest",
+    }
+)
+_ORG_NOISE = frozenset(
+    {
+        "cabinet",
+        "structure",
+        "entreprise",
+        "agence",
+        "societe",
+        "association",
+        "startup",
+        "projets",
+        "projet",
+        "clients",
+        "client",
+        "services",
+        "service",
+        "nous",
+        "notre",
+        "depuis",
+        "travaillons",
+        "intervenons",
+        "accompagnons",
+    }
+)
+
+
 def suggest_with_rules(description: str) -> ProfileSuggestion:
     norm = normalize(description)
     org_type = next((slug for slug, hints in _ORG_HINTS if any(h in norm for h in hints)), "autre")
     sectors = detect_sectors(description, limit=4)
     countries = [c for c in detect_countries(description) if c != "INT"] or ["SN"]
-    terms = top_terms(description, 10)
+    terms = display_terms(description, 10, exclude=_PLACES | _ORG_NOISE)
     name_match = re.search(
         r"(?:je m'appelle|nous sommes|notre (?:structure|entreprise|ong)(?: s'appelle)?)\s+([A-ZÀ-Ý][\w'’\- ]{2,40})",
         description,
@@ -164,7 +214,7 @@ def suggest_candidate_with_rules(description: str) -> ProfileSuggestion:
     contracts = [slug for slug, terms in _CONTRACT_RULES if any(_contains(norm, t.strip()) for t in terms)]
     job_title = title.group(1).strip() if title else ""
     title_words = set(normalize(job_title).split())
-    terms = [t for t in top_terms(description, 20) if t not in _CANDIDATE_NOISE and t not in title_words][:10]
+    terms = display_terms(description, 10, exclude=_PLACES | _CANDIDATE_NOISE | title_words)
     return ProfileSuggestion(
         profile_kind="candidate",
         job_title=job_title,

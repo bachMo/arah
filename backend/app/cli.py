@@ -5,6 +5,7 @@ python -m app.cli reminders      envoie les rappels du jour
 python -m app.cli digest         envoie les résumés en attente (ignore la fréquence)
 python -m app.cli llm-check      vérifie la connexion au fournisseur de modèles
 python -m app.cli full-text      complète les annonces déjà en base dont le texte est tronqué
+python -m app.cli sources-check  lit chaque source sans rien enregistrer et affiche ce qu'elle renvoie
 python -m app.cli make-admin EMAIL
 python -m app.cli add-cost "VPS" 6500 [AAAA-MM]
 """
@@ -97,6 +98,39 @@ async def _full_text(limit: int) -> None:
     print(f"{len(rows)} annonce(s) vérifiée(s) : {updated} complétée(s), {cleaned} nettoyée(s).")
 
 
+async def _sources_check(only: str | None) -> None:
+    import httpx
+
+    from app.core.config import get_settings
+    from app.sources import DEFAULT_SOURCES, get_adapter
+    from app.taxonomy import country_label
+
+    settings = get_settings()
+    specs = [s for s in DEFAULT_SOURCES if not only or s["slug"] == only]
+    ok = 0
+    async with httpx.AsyncClient(timeout=settings.source_timeout_seconds, follow_redirects=True) as client:
+        for spec in specs:
+            required = spec.get("requires_setting")
+            if required and not getattr(settings, required, None):
+                print(f"-  {spec['name']} : désactivée ({required.upper()} manquant)")
+                continue
+            adapter = get_adapter(spec["kind"])
+            if adapter is None:
+                print(f"✗  {spec['name']} : type inconnu ({spec['kind']})")
+                continue
+            try:
+                items = await adapter.fetch(client, spec["url"], dict(spec.get("config") or {}))
+            except Exception as exc:
+                print(f"✗  {spec['name']} : {exc.__class__.__name__} {str(exc)[:160]}")
+                continue
+            ok += 1
+            print(f"✓  {spec['name']} : {len(items)} offre(s)")
+            for item in items[:3]:
+                where = country_label(item.country) if item.country else "pays non précisé"
+                print(f"     · {item.title[:90]} ({where}, {item.language})")
+    print(f"\n{ok}/{len(specs)} source(s) joignable(s).")
+
+
 async def _make_admin(email: str) -> None:
     from app.models import User
 
@@ -130,6 +164,8 @@ def main() -> None:
     sub.add_parser("llm-check")
     full = sub.add_parser("full-text")
     full.add_argument("--limit", type=int, default=500)
+    check = sub.add_parser("sources-check")
+    check.add_argument("slug", nargs="?")
     admin = sub.add_parser("make-admin")
     admin.add_argument("email")
     cost = sub.add_parser("add-cost")
@@ -151,6 +187,8 @@ def main() -> None:
                 await _llm_check()
             elif args.command == "full-text":
                 await _full_text(args.limit)
+            elif args.command == "sources-check":
+                await _sources_check(args.slug)
             elif args.command == "make-admin":
                 await _make_admin(args.email)
             elif args.command == "add-cost":

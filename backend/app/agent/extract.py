@@ -55,7 +55,7 @@ _ISO = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 _DAY_MONTH = re.compile(rf"\b(\d{{1,2}})(?:er)?\s+({_MONTH_RE})\.?\s+(\d{{4}})\b")
 _MONTH_DAY = re.compile(rf"\b({_MONTH_RE})\.?\s+(\d{{1,2}}),?\s+(\d{{4}})\b")
 _DEADLINE_HINT = re.compile(
-    r"date limite|au plus tard|avant le|deadline|closing date|submission|soumission|depot|cloture|expire|due"
+    r"date limite|au plus tard|avant le|deadline|closing date|closes|closing|submission|soumission|depot|cloture|expire|due"
 )
 
 CURRENCY_TO_XOF = {"XOF": 1.0, "EUR": 655.957}
@@ -172,6 +172,9 @@ _KIND_RULES: list[tuple[str, tuple[str, ...]]] = [
             "termes de reference",
             "recrutement d'un consultant",
             "recrutement d'un cabinet",
+            "ami - ",
+            "eoi - ",
+            "avis a manifestation",
         ),
     ),
     (
@@ -230,6 +233,10 @@ _KIND_RULES: list[tuple[str, tuple[str, ...]]] = [
             "invitation for bids",
             "request for bids",
             "request for quotations",
+            "request for proposals",
+            "demande de propositions",
+            "invitation to bid",
+            "itb - ",
             "demande de cotation",
             "dao",
             "fourniture",

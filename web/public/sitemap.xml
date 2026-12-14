@@ -6,6 +6,7 @@
   <url><loc>https://araah.site/constellation</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>https://araah.site/observatoire</loc><changefreq>daily</changefreq><priority>0.7</priority></url>
   <url><loc>https://araah.site/journal</loc><changefreq>daily</changefreq><priority>0.5</priority></url>
+  <url><loc>https://araah.site/mcp</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://araah.site/soutenir</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://araah.site/publier-une-offre</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://araah.site/inscription</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>

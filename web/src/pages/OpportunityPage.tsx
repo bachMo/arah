@@ -36,7 +36,7 @@ import { OfferText } from "../components/OfferText";
 import { Button, ButtonLink, EmptyState, Skeleton } from "../components/ui";
 import { api, ApiError, errorMessage } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { daysLeft, formatDate, formatMoney } from "../lib/format";
+import { daysLeft, formatDate, formatMoney, summaryLang, summaryOf } from "../lib/format";
 import { useDocumentTitle, useTaxonomy } from "../lib/hooks";
 import { useToast } from "../lib/toast";
 import type { MatchStatus, Opportunity, OpportunityDetail } from "../lib/types";
@@ -152,7 +152,9 @@ export default function OpportunityPage() {
                 </span>
               ))}
             </div>
-            <h1 className="detail-title">{o.title}</h1>
+            <h1 className="detail-title" lang={o.language}>
+              {o.title}
+            </h1>
 
             <dl className="facts">
               <div>
@@ -198,7 +200,9 @@ export default function OpportunityPage() {
 
             <section className="detail-section">
               <h2>{t("En bref")}</h2>
-              <p className="detail-summary">{o.summary || t("Résumé indisponible.")}</p>
+              <p className="detail-summary" lang={summaryLang(o)}>
+                {summaryOf(o) || t("Résumé indisponible.")}
+              </p>
             </section>
 
             {isJob && o.apply_info && (
@@ -238,7 +242,9 @@ export default function OpportunityPage() {
             {o.description && (
               <section className="detail-section">
                 <h2>{isJob ? t("Texte complet de l'offre") : t("Texte complet de l'avis")}</h2>
-                {expanded && <OfferText id="full-text" className="detail-description" text={o.description} />}
+                {expanded && (
+                  <OfferText id="full-text" className="detail-description" text={o.description} lang={o.language} />
+                )}
                 <Button
                   variant="ghost"
                   size="sm"
@@ -260,7 +266,7 @@ export default function OpportunityPage() {
             <div className="source-line">
               <FileText />
               <span>
-                {t("Source :")} <strong>{o.source.name}</strong>
+                {t("Source :")} <strong>{t(o.source.name)}</strong>
                 {o.published_at && (
                   <>
                     {" "}

@@ -12,7 +12,7 @@ from typing import Any, ClassVar
 import httpx
 
 from app.core.config import get_settings
-from app.core.text import html_to_text, normalize, strip_html
+from app.core.text import guess_language, html_to_text, normalize, strip_html
 from app.sources.base import USER_AGENT, RawOpportunity, register
 
 API_URL = "https://api.reliefweb.int/v2/jobs"
@@ -81,13 +81,6 @@ def _first(values: Any, key: str) -> str:
     return ""
 
 
-def _language(text: str) -> str:
-    words = normalize(text[:1500]).split()
-    french = sum(w in {"le", "la", "les", "des", "et", "pour", "une", "du"} for w in words)
-    english = sum(w in {"the", "and", "for", "with", "of", "to", "will"} for w in words)
-    return "en" if english > french else "fr"
-
-
 class ReliefWebAdapter:
     kind: ClassVar[str] = "reliefweb"
     label: ClassVar[str] = "ReliefWeb · offres d'emploi (ONG, ONU)"
@@ -135,7 +128,7 @@ class ReliefWebAdapter:
                     published_at=_parse_date(dates.get("created")),
                     deadline_at=_parse_date(dates.get("closing")),
                     kind="job",
-                    language=_language(description),
+                    language=guess_language(description),
                     contract_type=TYPE_TO_CONTRACT.get(job_type),
                     experience_level=EXPERIENCE_TO_LEVEL.get(
                         _first(fields.get("experience"), "name").lower()

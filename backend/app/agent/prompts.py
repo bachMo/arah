@@ -14,6 +14,8 @@ ANALYST_SYSTEM = (
 
 ENRICH_PROMPT = """Analyse l'offre ci-dessous et renvoie un objet JSON avec exactement ces clés :
 - "summary" : 2 ou 3 phrases en français qui disent quoi, pour qui et l'enjeu principal (traduis si besoin) ;
+- "summary_en" : le même résumé, traduit en anglais ;
+- "summary_es" : le même résumé, traduit en espagnol ;
 - "kind" : une valeur parmi {kinds} ;
 - "sectors" : 1 à 3 valeurs parmi {sectors} ;
 - "budget_amount" : montant entier ou null ;

@@ -275,6 +275,7 @@ function Footer() {
           <Link to="/constellation">{t("Constellation 3D")}</Link>
           <Link to="/observatoire">{t("Observatoire du marché")}</Link>
           <Link to="/journal">{t("Journal de l'agent")}</Link>
+          <Link to="/mcp">{t("Arah! dans ton assistant IA")}</Link>
         </div>
         <div>
           <h4 className="footer-title">{t("Le projet")}</h4>

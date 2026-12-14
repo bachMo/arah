@@ -22,7 +22,7 @@ prévient par e-mail et aide à préparer la réponse. Il ne fait jamais rien d'
 | | |
 |---|---|
 | **Profil d'activité** | Structure ou candidat, saisi en quelques clics ou pré-rempli par l'agent à partir d'une description libre. |
-| **Veille quotidienne** | Le Veilleur parcourt les sources chaque matin (Banque mondiale, ReliefWeb, flux RSS, sources communautaires), écarte doublons et offres closes. |
+| **Veille quotidienne** | Le Veilleur parcourt les sources chaque matin (Banque mondiale, Banque africaine de développement, ReliefWeb, fundsforNGOs, Afri-Carrières, Opportunity Desk, Opportunities For Africans, We Work Remotely…), écarte doublons et offres closes. |
 | **Offres d'emploi** | CDI, CDD, stage, alternance, freelance, volontariat : notées selon le métier, les compétences, le contrat, le niveau et le télétravail. |
 | **Publication par les recruteurs** | Formulaire « Publier une offre », validation par un administrateur, puis proposition immédiate aux candidats qui correspondent. |
 | **Fiche et score** | L'Analyste résume chaque offre (objet, émetteur, montant, date limite, pièces) et calcule un score sur 100 avec ses raisons, les conditions remplies et les risques. |
@@ -34,6 +34,7 @@ prévient par e-mail et aide à préparer la réponse. Il ne fait jamais rien d'
 | **Constellation 3D** | Chaque offre est une étoile : proximité = ressemblance, taille = montant, couleur = urgence, profil au centre. Vue 2D sur mobile. |
 | **Observatoire** | Tendances par secteur, émetteurs actifs, montants moyens, mots-clés émergents, et *ce qui te manque* pour répondre à plus d'offres. |
 | **Transparence** | Journal public de l'agent, compteur des coûts et des dons du mois, sources visibles. |
+| **Serveur MCP** | Les offres ouvertes accessibles depuis Claude, ChatGPT, Cursor ou VS Code : recherche, lecture d'une offre, dates limites proches, aperçu du marché. Public, gratuit, en lecture seule. |
 | **Dons** | PayTech (Wave, Orange Money, carte), numéros Wave et Orange Money, mur des donateurs. |
 | **Compte** | Inscription par e-mail ou Google, confirmation d'adresse, mot de passe oublié, export et suppression des données. |
 
@@ -186,6 +187,31 @@ automatiquement à la veille suivante.
 Un flux RSS d'offres d'emploi s'ajoute aussi depuis l'administration, avec une configuration comme
 `{"kind": "job", "country": "SN", "contract_type": "cdi"}`, à condition que le site autorise sa réutilisation.
 
+### Sources
+
+Les sources par défaut sont déclarées dans `backend/app/sources/__init__.py` et s'ajoutent toutes seules à la veille
+suivante. Pour vérifier qu'elles répondent depuis ton serveur, sans rien enregistrer :
+
+```bash
+docker compose exec api python -m app.cli sources-check            # toutes les sources
+docker compose exec api python -m app.cli sources-check bad-marches  # une seule
+```
+
+Un flux RSS accepte plusieurs options (`urls`, `language: "auto"`, `region: "west_africa"`, `field_contains`,
+`exclude_terms`…), décrites en tête de `backend/app/sources/rss.py`. Une source en panne n'arrête jamais la veille :
+elle est marquée « injoignable » dans le journal et l'agent passe à la suivante.
+
+### Serveur MCP
+
+Arah! expose ses offres publiques aux assistants IA par le protocole MCP (transport « Streamable HTTP », sans session
+ni authentification) à l'adresse `{PUBLIC_URL}/api/mcp`. Six outils, tous en lecture seule : `search_opportunities`,
+`get_opportunity`, `upcoming_deadlines`, `market_overview`, `list_filters`, `sources_status`. Seules les offres
+publiques sont exposées, jamais les comptes, profils ou documents. La page `/mcp` du site explique comment le brancher.
+
+```bash
+claude mcp add --transport http arah https://araah.site/api/mcp
+```
+
 ### Connexion avec Google
 
 Crée un identifiant OAuth « Application Web » dans Google Cloud Console, déclare l'URI de redirection
@@ -208,6 +234,7 @@ python -m app.cli run                  # veille complète maintenant
 python -m app.cli reminders            # rappels du jour
 python -m app.cli digest               # envoie les résumés en attente
 python -m app.cli llm-check            # teste le fournisseur d'IA
+python -m app.cli sources-check [SLUG] # lit les sources sans rien enregistrer
 python -m app.cli make-admin EMAIL     # droits d'administration
 python -m app.cli add-cost LIBELLÉ MONTANT [AAAA-MM]
 ```
@@ -282,7 +309,7 @@ est dans [docs/vercel-ngrok.md](docs/vercel-ngrok.md).
 backend/
   app/
     agent/        Veilleur, Analyste, Suivi et Rédacteur : collecte, fiches, score, alertes, brouillons
-    sources/      une source = un module (Banque mondiale, RSS, démonstration)
+    sources/      une source = un module (Banque mondiale, ReliefWeb, RSS, démonstration)
     llm/          fournisseurs d'IA interchangeables, budget, sortie JSON validée
     notify/       e-mails (modèles HTML + texte) et WhatsApp
     api/          routes HTTP
@@ -306,9 +333,8 @@ comme une donnée, jamais comme une instruction ; les réponses sont validées p
 
 ## Feuille de route
 
-- Sources : portails nationaux des marchés publics, Banque africaine de développement, agences des Nations unies
+- Sources : portails nationaux des marchés publics, agences des Nations unies
 - Discussion avec l'agent (« trouve-moi des financements agricoles au-dessus de 10 millions »)
-- Serveur MCP pour utiliser Arah! depuis d'autres agents
 - Contrôle avant dépôt, dépôt assisté par e-mail
 - Comptes équipe, groupements entre structures, bilan après résultat
 

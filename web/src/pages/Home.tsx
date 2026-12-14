@@ -390,14 +390,12 @@ export function Home() {
               <div className="meter-figures">
                 <div>
                   <span className="muted small">{t("Coûts")}</span>
-                  <strong className="tnum">
-                    {formatXof(month?.costs_xof ?? 0, { short: false }).replace("Montant non précisé", "0 F CFA")}
-                  </strong>
+                  <strong className="tnum">{formatXof(month?.costs_xof ?? 0, { short: false, zero: true })}</strong>
                 </div>
                 <div>
                   <span className="muted small">{t("Dons reçus")}</span>
                   <strong className="tnum" style={{ color: "var(--leaf)" }}>
-                    {formatXof(month?.donations_xof ?? 0, { short: false }).replace("Montant non précisé", "0 F CFA")}
+                    {formatXof(month?.donations_xof ?? 0, { short: false, zero: true })}
                   </strong>
                 </div>
               </div>
@@ -428,7 +426,18 @@ export function Home() {
       <section className="section final-cta">
         <div className="container reveal">
           <h2>
-            {t("Ton prochain marché est peut-être")} <span className="serif">{t("déjà publié.")}</span>
+            {t("Ton prochain marché est peut-être")
+              .split(/(\S+-\S+)/)
+              .map((part, i) =>
+                part.includes("-") ? (
+                  <span key={i} className="nowrap">
+                    {part}
+                  </span>
+                ) : (
+                  part
+                ),
+              )}{" "}
+            <span className="serif">{t("déjà publié.")}</span>
           </h2>
           <p className="lead" style={{ marginInline: "auto" }}>
             {t("Moins de cinq minutes pour créer ton radar. Les premières offres s'affichent tout de suite.")}

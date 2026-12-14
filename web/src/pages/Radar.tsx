@@ -20,23 +20,17 @@ function greeting(): string {
   return h < 12 ? t("Bonjour") : h < 18 ? t("Bon après-midi") : t("Bonsoir");
 }
 
-function placeLanes(items: TimelineItem[], width: number) {
-  // Range les offres sur 4 lignes au plus, sans chevauchement.
-  const laneEnds: number[] = [];
-  const placed: { item: TimelineItem; lane: number; start: number; end: number }[] = [];
-  for (const item of [...items].sort((a, b) => a.days_left - b.days_left)) {
-    const end = Math.min(item.days_left, width);
-    const start = Math.max(0, end - item.prep_days);
-    const lane = laneEnds.findIndex((e) => e <= start - 0.5);
-    if (lane >= 0) {
-      laneEnds[lane] = end;
-      placed.push({ item, lane, start, end });
-    } else if (laneEnds.length < 4) {
-      laneEnds.push(end);
-      placed.push({ item, lane: laneEnds.length - 1, start, end });
-    }
-  }
-  return placed;
+function placeRows(items: TimelineItem[], width: number) {
+  // Une offre par ligne (diagramme de Gantt) : la barre couvre le temps de préparation estimé,
+  // le titre reste lisible à côté de la barre au lieu d'être tronqué dedans.
+  return [...items]
+    .sort((a, b) => a.days_left - b.days_left)
+    .slice(0, 6)
+    .map((item) => {
+      const end = Math.min(Math.max(item.days_left, 0.5), width);
+      const start = Math.max(0, end - Math.max(item.prep_days, 1));
+      return { item, start, end, labelLeft: end / width < 0.62 };
+    });
 }
 
 function Timeline({ items }: { items: TimelineItem[] }) {
@@ -78,28 +72,39 @@ function Timeline({ items }: { items: TimelineItem[] }) {
                 );
               })}
             </div>
-            <div className="timeline-lanes">
-              {placeLanes(items.slice(0, 16), width).map(({ item, lane, start, end }) => {
-                return (
-                  <Link
-                    key={item.id}
-                    to={`/offre/${item.id}`}
-                    className={clsx("timeline-item", item.feasible ? "ok" : "ko")}
+            <div className="timeline-lanes" style={{ height: Math.min(items.length, 6) * 34 + 4 }}>
+              {placeRows(items, width).map(({ item, start, end, labelLeft }, row) => (
+                <Link
+                  key={item.id}
+                  to={`/offre/${item.id}`}
+                  className={clsx("timeline-row", item.feasible ? "ok" : "ko")}
+                  style={{ top: `${row * 34}px` }}
+                  title={t("{title} · {date} · {prep_days} j de préparation estimés", {
+                    title: item.title,
+                    date: formatDate(item.deadline),
+                    prep_days: item.prep_days,
+                  })}
+                >
+                  <span
+                    className="timeline-bar"
                     style={{
                       left: `${(start / width) * 100}%`,
-                      width: `${Math.max(3, ((end - start) / width) * 100)}%`,
-                      top: `${lane * 30}px`,
+                      width: `${Math.max(1.4, ((end - start) / width) * 100)}%`,
                     }}
-                    title={t("{title} · {date} · {prep_days} j de préparation estimés", {
-                      title: item.title,
-                      date: formatDate(item.deadline),
-                      prep_days: item.prep_days,
-                    })}
+                  />
+                  <span
+                    className={clsx("timeline-label", !labelLeft && "is-before")}
+                    style={
+                      labelLeft
+                        ? { left: `calc(${(end / width) * 100}% + 8px)` }
+                        : { right: `calc(${100 - (start / width) * 100}% + 8px)` }
+                    }
                   >
-                    <span>{item.title}</span>
-                  </Link>
-                );
-              })}
+                    <b>{item.title}</b>
+                    <em>{formatShortDate(item.deadline)}</em>
+                  </span>
+                </Link>
+              ))}
             </div>
           </div>
         </div>

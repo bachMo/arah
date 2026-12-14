@@ -813,3 +813,8 @@ input[type="range"] {
     transform: none;
   }
 }
+
+/* Garde ensemble les mots composés (« peut-être ») au lieu de couper au trait d'union. */
+.nowrap {
+  white-space: nowrap;
+}

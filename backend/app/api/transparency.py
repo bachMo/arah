@@ -133,7 +133,7 @@ async def transparency(session: AsyncSession = SessionDep) -> dict:
                 "last_found": s.last_found,
             }
             for s in sources
-            if s.kind != "demo" or s.enabled
+            if s.enabled
         ],
         "donors": [
             {

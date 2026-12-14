@@ -6,6 +6,8 @@ python -m app.cli digest         envoie les résumés en attente (ignore la fré
 python -m app.cli llm-check      vérifie la connexion au fournisseur de modèles
 python -m app.cli full-text      complète les annonces déjà en base dont le texte est tronqué
 python -m app.cli sources-check  lit chaque source sans rien enregistrer et affiche ce qu'elle renvoie
+python -m app.cli source list    affiche l'état de chaque source
+python -m app.cli source off SLUG / source on SLUG   met une source en pause ou la relance
 python -m app.cli make-admin EMAIL
 python -m app.cli add-cost "VPS" 6500 [AAAA-MM]
 """
@@ -99,14 +101,20 @@ async def _full_text(limit: int) -> None:
 
 
 async def _sources_check(only: str | None) -> None:
+    import logging
+
     import httpx
 
     from app.core.config import get_settings
     from app.sources import DEFAULT_SOURCES, get_adapter
     from app.taxonomy import country_label
 
+    logging.getLogger("app.sources").setLevel(logging.WARNING)
     settings = get_settings()
     specs = [s for s in DEFAULT_SOURCES if not only or s["slug"] == only]
+    if only and not specs:
+        print(f"Aucune source « {only} ». Slugs : {', '.join(s['slug'] for s in DEFAULT_SOURCES)}")
+        return
     ok = 0
     async with httpx.AsyncClient(timeout=settings.source_timeout_seconds, follow_redirects=True) as client:
         for spec in specs:
@@ -129,6 +137,30 @@ async def _sources_check(only: str | None) -> None:
                 where = country_label(item.country) if item.country else "pays non précisé"
                 print(f"     · {item.title[:90]} ({where}, {item.language})")
     print(f"\n{ok}/{len(specs)} source(s) joignable(s).")
+
+
+async def _source(action: str, slug: str | None) -> None:
+    from app.models import Source
+
+    async with SessionLocal() as session:
+        if action == "list":
+            sources = (
+                await session.scalars(select(Source).where(Source.kind != "demo").order_by(Source.name))
+            ).all()
+            for s in sources:
+                state = "active" if s.enabled else "en pause"
+                print(f"{s.slug:32} {state:9} {s.last_status:8} {s.last_found:>4} offre(s)  {s.name}")
+            return
+        if not slug:
+            print("Précise le slug de la source, par exemple : source off afri-carrieres")
+            return
+        source = await session.scalar(select(Source).where(Source.slug == slug))
+        if source is None:
+            print(f"Aucune source « {slug} ». Lance « source list » pour voir les slugs.")
+            return
+        source.enabled = action == "on"
+        await session.commit()
+    print(f"{source.name} : {'active' if action == 'on' else 'en pause'}.")
 
 
 async def _make_admin(email: str) -> None:
@@ -166,6 +198,9 @@ def main() -> None:
     full.add_argument("--limit", type=int, default=500)
     check = sub.add_parser("sources-check")
     check.add_argument("slug", nargs="?")
+    source = sub.add_parser("source")
+    source.add_argument("action", choices=["on", "off", "list"])
+    source.add_argument("slug", nargs="?")
     admin = sub.add_parser("make-admin")
     admin.add_argument("email")
     cost = sub.add_parser("add-cost")
@@ -189,6 +224,8 @@ def main() -> None:
                 await _full_text(args.limit)
             elif args.command == "sources-check":
                 await _sources_check(args.slug)
+            elif args.command == "source":
+                await _source(args.action, args.slug)
             elif args.command == "make-admin":
                 await _make_admin(args.email)
             elif args.command == "add-cost":

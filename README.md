@@ -22,7 +22,7 @@ prévient par e-mail et aide à préparer la réponse. Il ne fait jamais rien d'
 | | |
 |---|---|
 | **Profil d'activité** | Structure ou candidat, saisi en quelques clics ou pré-rempli par l'agent à partir d'une description libre. |
-| **Veille quotidienne** | Le Veilleur parcourt les sources chaque matin (Banque mondiale, Banque africaine de développement, ReliefWeb, fundsforNGOs, Afri-Carrières, Opportunity Desk, Opportunities For Africans, We Work Remotely…), écarte doublons et offres closes. |
+| **Veille quotidienne** | Le Veilleur parcourt les sources chaque matin (Banque mondiale, ReliefWeb, Afri-Carrières, Opportunity Desk, Opportunities For Africans, Opportunities for Youth, NGO Jobs in Africa, We Work Remotely…), écarte doublons et offres closes. |
 | **Offres d'emploi** | CDI, CDD, stage, alternance, freelance, volontariat : notées selon le métier, les compétences, le contrat, le niveau et le télétravail. |
 | **Publication par les recruteurs** | Formulaire « Publier une offre », validation par un administrateur, puis proposition immédiate aux candidats qui correspondent. |
 | **Fiche et score** | L'Analyste résume chaque offre (objet, émetteur, montant, date limite, pièces) et calcule un score sur 100 avec ses raisons, les conditions remplies et les risques. |
@@ -194,12 +194,21 @@ suivante. Pour vérifier qu'elles répondent depuis ton serveur, sans rien enreg
 
 ```bash
 docker compose exec api python -m app.cli sources-check            # toutes les sources
-docker compose exec api python -m app.cli sources-check bad-marches  # une seule
+docker compose exec api python -m app.cli sources-check afri-carrieres  # une seule
 ```
 
 Un flux RSS accepte plusieurs options (`urls`, `language: "auto"`, `region: "west_africa"`, `field_contains`,
 `exclude_terms`…), décrites en tête de `backend/app/sources/rss.py`. Une source en panne n'arrête jamais la veille :
 elle est marquée « injoignable » dans le journal et l'agent passe à la suivante.
+
+Certains sites refusent les requêtes venant d'hébergeurs (erreur 403). Une source qui ne répond pas depuis ton serveur
+se met en pause sans être supprimée, et disparaît alors de la veille, du journal public et du serveur MCP :
+
+```bash
+docker compose exec api python -m app.cli source off afri-carrieres   # pause
+docker compose exec api python -m app.cli source on afri-carrieres    # reprise
+docker compose exec api python -m app.cli source list                 # état de chaque source
+```
 
 ### Serveur MCP
 
@@ -235,6 +244,7 @@ python -m app.cli reminders            # rappels du jour
 python -m app.cli digest               # envoie les résumés en attente
 python -m app.cli llm-check            # teste le fournisseur d'IA
 python -m app.cli sources-check [SLUG] # lit les sources sans rien enregistrer
+python -m app.cli source on|off|list [SLUG] # met une source en pause ou la relance
 python -m app.cli make-admin EMAIL     # droits d'administration
 python -m app.cli add-cost LIBELLÉ MONTANT [AAAA-MM]
 ```

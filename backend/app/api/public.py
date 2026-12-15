@@ -32,7 +32,6 @@ async def public_config() -> dict:
         "donations": {
             "paytech": s.paytech_enabled,
             "paydunya": s.paydunya_mode if s.paydunya_enabled else None,
-            "auto_check": s.relay_enabled,
             "wave": s.donation_wave_number,
             "orange_money": s.donation_orange_money_number,
             "account_name": s.donation_account_name,

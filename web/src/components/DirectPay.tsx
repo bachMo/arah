@@ -1,5 +1,5 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Check, Copy, ExternalLink, HeartHandshake, Loader2, Phone } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { ArrowLeft, Check, Copy, ExternalLink, HeartHandshake, Phone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import { api, errorMessage } from "../lib/api";
@@ -52,11 +52,9 @@ export function DirectPay({
   donor,
   holder,
   link,
-  autoCheck,
   onBack,
 }: {
   method: DirectMethod;
-  autoCheck?: boolean;
   number: string;
   holder?: string | null;
   link?: string | null;
@@ -75,17 +73,6 @@ export function DirectPay({
     mutationFn: () =>
       api.post<DonationState>("/donations/declare", { ...donor, amount_xof: amount, method, payer_phone: payer }),
   });
-  // Tant que le transfert n'est pas arrivé, on revérifie régulièrement (pendant cinq minutes).
-  const declaredAt = declare.submittedAt;
-  const ref = declare.data?.ref;
-  const tracking = useQuery({
-    queryKey: ["donation", ref],
-    queryFn: () => api.get<DonationState>(`/donations/${encodeURIComponent(ref!)}`),
-    enabled: Boolean(autoCheck && ref && declare.data?.status === "pending"),
-    refetchInterval: (q) =>
-      q.state.data?.status === "pending" && Date.now() - declaredAt < 5 * 60_000 ? 5000 : false,
-  });
-  const received = declare.data?.status === "paid" || tracking.data?.status === "paid";
 
   const copy = () =>
     navigator.clipboard.writeText(number.replace(/\s/g, "")).then(
@@ -94,24 +81,17 @@ export function DirectPay({
     );
 
   if (declare.isSuccess) {
-    const waiting = autoCheck && !received && tracking.data?.status !== "cancelled";
-    // Chaque vérification relance l'affichage : passé cinq minutes, on bascule sur le message d'attente.
-    const watching = waiting && Date.now() - declaredAt < 5 * 60_000;
     return (
       <section className={`card card-pad pay-panel pay-${method} pay-done`} aria-live="polite">
         <span className="pay-done-icon">
-          {watching ? <Loader2 className="spin" aria-hidden /> : <HeartHandshake aria-hidden />}
+          <HeartHandshake aria-hidden />
         </span>
-        <h2 className="card-title">{received ? t("Don bien reçu, merci infiniment !") : t("Merci infiniment !")}</h2>
+        <h2 className="card-title">{t("Merci infiniment !")}</h2>
         <p className="muted">
-          {received
-            ? t("Ton don de {xof} par {name} est déjà dans le compteur public.", { xof, name: brand.name })
-            : watching
-              ? t("On attend l'arrivée de ton transfert de {xof}. Cette page se met à jour toute seule.", { xof })
-              : t(
-                  "Ton don de {xof} par {name} sera ajouté au compteur dès que j'aurai vu le transfert arriver, en général dans la journée.",
-                  { xof, name: brand.name },
-                )}
+          {t(
+            "Ton don de {xof} par {name} sera ajouté au compteur dès que j'aurai vu le transfert arriver, en général dans la journée.",
+            { xof, name: brand.name },
+          )}
         </p>
         <Button variant="ghost" icon={<ArrowLeft />} onClick={onBack}>
           {t("Revenir à la page")}
@@ -192,11 +172,7 @@ export function DirectPay({
       <Field
         label={t("Numéro qui envoie le don (facultatif)")}
         htmlFor="payer"
-        hint={
-          autoCheck
-            ? t("Il permet de reconnaître ton transfert et de le confirmer tout de suite. Il n'est jamais affiché.")
-            : t("Il m'aide à retrouver ton transfert. Il n'est jamais affiché.")
-        }
+        hint={t("Il m'aide à retrouver ton transfert. Il n'est jamais affiché.")}
       >
         <Input
           id="payer"
@@ -221,9 +197,7 @@ export function DirectPay({
         {t("J'ai envoyé mon don")}
       </Button>
       <p className="tiny muted center">
-        {autoCheck
-          ? t("Ton don est confirmé automatiquement dès que le transfert arrive.")
-          : t("Ton don apparaît dans le compteur public une fois le transfert vérifié.")}
+        {t("Ton don apparaît dans le compteur public une fois le transfert vérifié.")}
       </p>
     </section>
   );

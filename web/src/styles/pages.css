@@ -3940,18 +3940,3 @@
     border-color: var(--line-2);
   }
 }
-
-/* Attente de la confirmation automatique d'un don */
-.pay-done-icon .spin {
-  animation: pay-spin 1.1s linear infinite;
-}
-@keyframes pay-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pay-done-icon .spin {
-    animation: none;
-  }
-}

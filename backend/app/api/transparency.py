@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import date, timedelta
+from datetime import date
 
 import httpx
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
@@ -16,6 +16,7 @@ from app.core.config import get_settings
 from app.core.db import utcnow
 from app.core.ratelimit import donation_limit, donation_status_limit
 from app.core.security import constant_time_equals, random_ref, sha256_hex
+from app.core.text import normalize_phone
 from app.models import (
     AgentRun,
     Donation,
@@ -23,14 +24,11 @@ from app.models import (
     LedgerEntry,
     LedgerKind,
     LlmCall,
-    NoticeStatus,
-    PaymentNotice,
     Source,
 )
 from app.notify.email import send_email
 from app.schemas import DonationDeclareIn, DonationIn
 from app.services import paydunya
-from app.services.payment_notices import fingerprint, normalize_phone, parse_notice
 
 router = APIRouter(tags=["transparence"])
 log = logging.getLogger("arah.donations")
@@ -199,11 +197,7 @@ def mark_paid(
 async def declare_direct(
     payload: DonationDeclareIn, background: BackgroundTasks, session: AsyncSession = SessionDep
 ) -> dict[str, str]:
-    """Le donateur signale un envoi Wave ou Orange Money.
-
-    Le don est confirmé tout seul dès que la notification de réception correspondante arrive du
-    téléphone du projet ; sinon l'administrateur le confirme à la main.
-    """
+    """Le donateur signale un envoi Wave ou Orange Money ; l'administrateur, prévenu par e-mail, le confirme."""
     settings = get_settings()
     numbers = {"wave": settings.donation_wave_number, "orange_money": settings.donation_orange_money_number}
     if not numbers[payload.method]:
@@ -219,22 +213,19 @@ async def declare_direct(
         payer_phone=normalize_phone(payload.payer_phone),
     )
     session.add(donation)
-    await session.flush()
-    # Le transfert est peut-être déjà arrivé avant que le donateur ne revienne sur le site.
-    notice = await _notice_for(session, donation, payload.method)
-    if notice is not None:
-        _settle(session, notice, donation)
     await session.commit()
-    if donation.status == DonationStatus.paid:
-        return {"ref": donation.ref, "status": donation.status.value}
     who = donation.donor_name or "Un donateur anonyme"
+    phone = f" depuis le {donation.payer_phone}" if donation.payer_phone else ""
     for admin in settings.admin_emails:
         background.add_task(
             _notify_admin,
             admin,
             f"Don {label} à confirmer : {payload.amount_xof} F CFA",
             headline="Un don est à confirmer",
-            intro=f"{who} dit avoir envoyé un don par {label}. Vérifie sa réception, puis confirme-le.",
+            intro=(
+                f"{who} dit avoir envoyé {payload.amount_xof} F CFA par {label}{phone}. "
+                "Vérifie la réception sur ton téléphone, puis confirme le don dans l'administration."
+            ),
             job_title=f"{payload.amount_xof} F CFA par {label}",
             company=who,
             note=donation.message,
@@ -330,82 +321,8 @@ async def paytech_ipn(request: Request, session: AsyncSession = SessionDep) -> d
     return {"status": "ok"}
 
 
-# --- Vérification automatique des transferts Wave et Orange Money ----------------------------------
-
-MATCH_WINDOW = timedelta(hours=24)
-METHOD_KEYS = {label: key for key, label in DIRECT_METHODS.items()}
-
-
-def _settle(session: AsyncSession, notice: PaymentNotice, donation: Donation) -> None:
-    """Rattache une notification reçue au don déclaré et le compte."""
-    notice.status = NoticeStatus.matched
-    notice.donation_id = donation.id
-    if not donation.payer_phone and notice.payer_phone:
-        donation.payer_phone = notice.payer_phone
-    mark_paid(session, donation, notice.amount_xof or donation.amount_xof, donation.payment_method)
-
-
-def _phone_fits(notice_phone: str, donation_phone: str) -> bool:
-    return not (notice_phone and donation_phone) or notice_phone == donation_phone
-
-
-async def _donation_for(session: AsyncSession, notice: PaymentNotice) -> tuple[Donation | None, bool]:
-    """Don déclaré qui correspond à la notification ; le booléen signale plusieurs candidats."""
-    if notice.amount_xof is None:
-        return None, False
-    candidates = (
-        await session.scalars(
-            select(Donation)
-            .where(
-                Donation.status == DonationStatus.pending,
-                Donation.ref.startswith("DIR-"),
-                Donation.payment_method == DIRECT_METHODS[notice.method],
-                Donation.amount_xof == notice.amount_xof,
-                Donation.created_at >= utcnow() - MATCH_WINDOW,
-            )
-            .order_by(Donation.created_at)
-        )
-    ).all()
-    same_phone = [d for d in candidates if notice.payer_phone and d.payer_phone == notice.payer_phone]
-    if same_phone:
-        return same_phone[0], False
-    open_ones = [d for d in candidates if _phone_fits(notice.payer_phone, d.payer_phone)]
-    if len(open_ones) == 1:
-        return open_ones[0], False
-    return None, len(open_ones) > 1
-
-
-async def _notice_for(session: AsyncSession, donation: Donation, method: str) -> PaymentNotice | None:
-    """Notification déjà reçue, encore libre, qui correspond au don qu'on vient de déclarer."""
-    notices = (
-        await session.scalars(
-            select(PaymentNotice)
-            .where(
-                PaymentNotice.status.in_([NoticeStatus.unmatched, NoticeStatus.ambiguous]),
-                PaymentNotice.method == method,
-                PaymentNotice.amount_xof == donation.amount_xof,
-                PaymentNotice.created_at >= utcnow() - MATCH_WINDOW,
-            )
-            .order_by(PaymentNotice.created_at)
-        )
-    ).all()
-    same_phone = [n for n in notices if donation.payer_phone and n.payer_phone == donation.payer_phone]
-    if same_phone:
-        return same_phone[0]
-    fitting = [n for n in notices if _phone_fits(n.payer_phone, donation.payer_phone)]
-    return fitting[0] if len(fitting) == 1 else None
-
-
-def _relay_authorized(request: Request) -> bool:
-    token = get_settings().donation_relay_token or ""
-    given = request.headers.get("authorization", "")
-    given = given[7:] if given.lower().startswith("bearer ") else given
-    given = given or request.headers.get("x-relay-token", "") or request.query_params.get("token", "")
-    return bool(token) and constant_time_equals(given.strip(), token)
-
-
 def _flatten(payload: object, prefix: str = "") -> dict[str, str]:
-    """Aplatit le corps reçu : chaque application de relais a son propre format."""
+    """Aplatit le corps reçu : les prestataires n'envoient pas tous le même format."""
     out: dict[str, str] = {}
     if isinstance(payload, dict):
         for key, value in payload.items():
@@ -423,60 +340,6 @@ def _pick(fields: dict[str, str], names: tuple[str, ...]) -> str:
         if key.rsplit(".", 1)[-1] in names and value.strip():
             return value.strip()
     return ""
-
-
-@router.post("/donations/relay")
-async def relay(request: Request, session: AsyncSession = SessionDep) -> dict[str, str]:
-    """Reçoit un SMS ou une notification du téléphone qui encaisse les dons.
-
-    Seuls les messages de réception Wave ou Orange Money sont conservés ; tout autre message
-    est ignoré sans être enregistré.
-    """
-    if not get_settings().relay_enabled:
-        raise HTTPException(status.HTTP_404_NOT_FOUND)
-    if not _relay_authorized(request):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED)
-    if "json" in request.headers.get("content-type", ""):
-        try:
-            body: object = await request.json()
-        except ValueError:
-            body = {}
-    else:
-        body = dict(await request.form())
-    fields = _flatten(body)
-    title = _pick(fields, ("title", "subject"))
-    text = _pick(fields, ("text", "message", "body", "content", "msg", "sms", "bigtext", "ticker"))
-    sender = _pick(fields, ("sender", "from", "app", "package", "packagename", "appname", "address", "phone"))
-    when = _pick(fields, ("timestamp", "time", "date", "received_at", "receivedat", "sent_at"))
-    full = f"{title}. {text}" if title and title not in text else text
-    parsed = parse_notice(full, sender)
-    if parsed is None:
-        return {"status": "ignored"}
-
-    digest = fingerprint(full, sender, when)
-    if await session.scalar(select(PaymentNotice.id).where(PaymentNotice.fingerprint == digest)):
-        return {"status": "duplicate"}
-    notice = PaymentNotice(
-        method=parsed.method,
-        amount_xof=parsed.amount_xof,
-        payer_phone=parsed.phone,
-        payer_name=parsed.name,
-        reference=parsed.reference,
-        sender=sender[:120],
-        raw_text=full[:2000],
-        fingerprint=digest,
-    )
-    session.add(notice)
-    await session.flush()
-    donation, ambiguous = await _donation_for(session, notice)
-    if donation is not None:
-        _settle(session, notice, donation)
-    elif ambiguous:
-        notice.status = NoticeStatus.ambiguous
-    await session.commit()
-    if donation is not None:
-        log.info("Don %s confirmé automatiquement (%s F CFA).", donation.ref, notice.amount_xof)
-    return {"status": notice.status.value}
 
 
 # --- État d'un don et paiement en ligne PayDunya ---------------------------------------------------

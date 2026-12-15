@@ -37,18 +37,6 @@ export type Overview = {
     payer_phone: string;
     created_at: string;
   }[];
-  payment_notices: {
-    id: string;
-    method: string;
-    amount_xof: number | null;
-    payer_phone: string;
-    payer_name: string;
-    reference: string;
-    status: "unmatched" | "ambiguous";
-    text: string;
-    created_at: string;
-  }[];
-  relay: { enabled: boolean; last_notice_at: string | null };
 };
 
 export function useOverview() {

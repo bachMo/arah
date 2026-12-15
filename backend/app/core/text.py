@@ -427,3 +427,13 @@ def guess_language(text: str, default: str = "fr") -> str:
     }
     best = max(scores, key=lambda k: scores[k])
     return best if scores[best] > 0 else default
+
+
+def normalize_phone(raw: str | None) -> str:
+    """Garde les 9 chiffres d'un numéro sénégalais (« +221 78 372 72 98 » → « 783727298 »)."""
+    digits = re.sub(r"\D", "", raw or "")
+    if digits.startswith("00221"):
+        digits = digits[5:]
+    elif digits.startswith("221") and len(digits) == 12:
+        digits = digits[3:]
+    return digits if len(digits) == 9 and digits.startswith("7") else ""

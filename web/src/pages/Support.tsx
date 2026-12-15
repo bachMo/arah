@@ -228,7 +228,6 @@ export default function Support() {
               amount={finalAmount}
               holder={config.donations.account_name}
               link={config.donations[`${method}_link`]}
-              autoCheck={config.donations.auto_check}
               donor={{ donor_name: name, message, is_public: isPublic }}
               onBack={() => setMethod(null)}
             />

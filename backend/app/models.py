@@ -384,37 +384,6 @@ class Donation(Base):
     created_at: Mapped[datetime] = _created()
 
 
-class NoticeStatus(enum.StrEnum):
-    matched = "matched"
-    unmatched = "unmatched"
-    ambiguous = "ambiguous"
-    recorded = "recorded"
-    ignored = "ignored"
-
-
-class PaymentNotice(Base):
-    """Notification de réception Wave ou Orange Money relayée par le téléphone du projet."""
-
-    __tablename__ = "payment_notices"
-
-    id: Mapped[uuid.UUID] = _pk()
-    method: Mapped[str] = mapped_column(String(20), default="")
-    amount_xof: Mapped[int | None] = mapped_column(BigInteger)
-    payer_phone: Mapped[str] = mapped_column(String(20), default="")
-    payer_name: Mapped[str] = mapped_column(String(120), default="")
-    reference: Mapped[str] = mapped_column(String(120), default="")
-    sender: Mapped[str] = mapped_column(String(120), default="")
-    raw_text: Mapped[str] = mapped_column(Text, default="")
-    fingerprint: Mapped[str] = mapped_column(String(64), unique=True)
-    status: Mapped[NoticeStatus] = mapped_column(
-        _enum(NoticeStatus), default=NoticeStatus.unmatched, index=True
-    )
-    donation_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("donations.id", ondelete="SET NULL"), index=True
-    )
-    created_at: Mapped[datetime] = _created()
-
-
 class SubmissionStatus(enum.StrEnum):
     pending = "pending"
     approved = "approved"

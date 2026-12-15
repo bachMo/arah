@@ -26,8 +26,6 @@ export type PublicConfig = {
     paytech: boolean;
     /** PayDunya : « test » (démonstration, réservé aux administrateurs) ou « live ». */
     paydunya?: "test" | "live" | null;
-    /** Les dons Wave et Orange Money sont confirmés automatiquement à réception. */
-    auto_check?: boolean;
     wave: string | null;
     orange_money: string | null;
     account_name?: string | null;

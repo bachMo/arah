@@ -3280,12 +3280,6 @@
 }
 
 /* Sur téléphone : un bouton qui ouvre directement l'application. */
-.pay-open {
-  display: none;
-  width: 100%;
-  margin-top: 10px;
-}
-
 .pay-steps ol {
   margin: 0 0 16px;
   padding-left: 20px;
@@ -3360,10 +3354,6 @@
   /* Sur téléphone, on ne peut pas scanner son propre écran : le numéro passe en premier. */
   .pay-qr {
     order: 2;
-  }
-
-  .pay-open {
-    display: inline-flex;
   }
 }
 

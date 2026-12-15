@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { ArrowLeft, Check, Copy, ExternalLink, HeartHandshake, Phone } from "lucide-react";
+import { ArrowLeft, Check, Copy, HeartHandshake, Phone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import { api, errorMessage } from "../lib/api";
@@ -154,12 +154,6 @@ export function DirectPay({
               {t("Copier")}
             </button>
           </div>
-          {link && (
-            <a className="btn btn-soft pay-open" href={link} target="_blank" rel="noopener noreferrer">
-              <ExternalLink aria-hidden />
-              {t("Ouvrir {app}", { app: brand.app })}
-            </a>
-          )}
           {method === "orange_money" && (
             <a className="pay-ussd small" href="tel:%23144%23">
               <Phone aria-hidden />

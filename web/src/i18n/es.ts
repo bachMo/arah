@@ -1188,7 +1188,6 @@ const messages: Record<string, string> = {
   "Ton don apparaît dans le compteur public une fois le transfert vérifié.": "Tu donación aparece en el contador público una vez verificada la transferencia.",
   "Numéro {name} · {holder}": "Número {name} · {holder}",
   "Numéro {name}": "Número {name}",
-  "Ouvrir {app}": "Abrir {app}",
   "Numéro qui envoie le don (facultatif)": "Número que envía la donación (opcional)",
   "Il m'aide à retrouver ton transfert. Il n'est jamais affiché.": "Me ayuda a encontrar tu transferencia. Nunca se muestra.",
   "Ton don de {xof} est bien arrivé. Merci infiniment !": "Tu donación de {xof} ha llegado. ¡Muchísimas gracias!",

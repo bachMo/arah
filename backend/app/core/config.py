@@ -112,7 +112,7 @@ class Settings(BaseSettings):
     donation_wave_number: str | None = None
     donation_orange_money_number: str | None = None
     # Liens de paiement lus dans le QR code de chaque application (Wave : « Mon code QR »,
-    # Max it : « Mon QR code ») : le site en refait un QR net et un bouton pour mobile.
+    # Max it : « Mon QR code ») : le site en refait un QR net, à scanner depuis l'application.
     donation_wave_link: str | None = None
     donation_orange_money_link: str | None = None
     # Nom du titulaire affiché à côté du numéro, pour rassurer le donateur.

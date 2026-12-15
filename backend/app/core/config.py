@@ -111,6 +111,8 @@ class Settings(BaseSettings):
     paytech_env: Literal["test", "prod"] = "test"
     donation_wave_number: str | None = None
     donation_orange_money_number: str | None = None
+    # Nom du titulaire affiché à côté du numéro, pour rassurer le donateur.
+    donation_account_name: str | None = None
     donation_monthly_goal_xof: int = 30000
     github_url: str = "https://github.com/bachMo/arah"
     contact_email: str = "contact@bachirsy.com"

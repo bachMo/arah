@@ -10,9 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.pipeline import run_daily, run_reminders
 from app.api.deps import SessionDep, admin_user
-from app.api.transparency import month_start
-from app.models import LedgerEntry, LedgerKind, Match, Opportunity, Source, User
-from app.schemas import LedgerIn, SourceIn, SourcePatch
+from app.api.transparency import mark_paid, month_start
+from app.models import Donation, DonationStatus, LedgerEntry, LedgerKind, Match, Opportunity, Source, User
+from app.schemas import DonationConfirmIn, LedgerIn, SourceIn, SourcePatch
 from app.sources import adapter_kinds, get_adapter
 
 router = APIRouter(prefix="/admin", tags=["administration"], dependencies=[Depends(admin_user)])
@@ -31,6 +31,14 @@ async def overview(session: AsyncSession = SessionDep) -> dict:
             select(LedgerEntry)
             .where(LedgerEntry.month == month_start())
             .order_by(LedgerEntry.created_at.desc())
+        )
+    ).all()
+    pending = (
+        await session.scalars(
+            select(Donation)
+            .where(Donation.status == DonationStatus.pending, Donation.ref.startswith("DIR-"))
+            .order_by(Donation.created_at.desc())
+            .limit(50)
         )
     ).all()
     return {
@@ -65,6 +73,19 @@ async def overview(session: AsyncSession = SessionDep) -> dict:
                 "month": e.month.isoformat(),
             }
             for e in ledger
+        ],
+        "pending_donations": [
+            {
+                "id": str(d.id),
+                "ref": d.ref,
+                "amount_xof": d.amount_xof,
+                "method": d.payment_method,
+                "donor_name": d.donor_name,
+                "message": d.message,
+                "is_public": d.is_public,
+                "created_at": d.created_at.isoformat(),
+            }
+            for d in pending
         ],
     }
 
@@ -124,3 +145,28 @@ async def delete_ledger(entry_id: uuid.UUID, session: AsyncSession = SessionDep)
         raise HTTPException(status.HTTP_404_NOT_FOUND)
     await session.delete(entry)
     await session.commit()
+
+
+async def _pending_direct(session: AsyncSession, donation_id: uuid.UUID) -> Donation:
+    donation = await session.get(Donation, donation_id)
+    if donation is None or donation.status != DonationStatus.pending or not donation.ref.startswith("DIR-"):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Ce don n'est plus en attente.")
+    return donation
+
+
+@router.post("/donations/{donation_id}/confirm")
+async def confirm_donation(
+    donation_id: uuid.UUID, payload: DonationConfirmIn, session: AsyncSession = SessionDep
+) -> dict[str, str]:
+    donation = await _pending_direct(session, donation_id)
+    mark_paid(session, donation, payload.amount_xof or donation.amount_xof, donation.payment_method)
+    await session.commit()
+    return {"detail": "Don confirmé et ajouté au compteur."}
+
+
+@router.post("/donations/{donation_id}/reject")
+async def reject_donation(donation_id: uuid.UUID, session: AsyncSession = SessionDep) -> dict[str, str]:
+    donation = await _pending_direct(session, donation_id)
+    donation.status = DonationStatus.cancelled
+    await session.commit()
+    return {"detail": "Don écarté."}

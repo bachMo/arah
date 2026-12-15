@@ -7,7 +7,7 @@ import logging
 from datetime import date
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,7 +17,8 @@ from app.core.db import utcnow
 from app.core.ratelimit import donation_limit
 from app.core.security import constant_time_equals, random_ref, sha256_hex
 from app.models import AgentRun, Donation, DonationStatus, LedgerEntry, LedgerKind, LlmCall, Source
-from app.schemas import DonationIn
+from app.notify.email import send_email
+from app.schemas import DonationDeclareIn, DonationIn
 
 router = APIRouter(tags=["transparence"])
 log = logging.getLogger("arah.donations")
@@ -156,6 +157,71 @@ async def transparency(session: AsyncSession = SessionDep) -> dict:
     }
 
 
+DIRECT_METHODS = {"wave": "Wave", "orange_money": "Orange Money"}
+
+
+def mark_paid(session: AsyncSession, donation: Donation, amount_xof: int, method: str) -> None:
+    """Passe un don en « reçu » et l'ajoute au compteur public du mois."""
+    donation.status = DonationStatus.paid
+    donation.amount_xof = amount_xof
+    donation.payment_method = method[:60]
+    donation.paid_at = utcnow()
+    session.add(
+        LedgerEntry(
+            month=month_start(),
+            kind=LedgerKind.donation,
+            label=f"Don {donation.ref}",
+            amount_xof=amount_xof,
+            public_name=donation.donor_name if donation.is_public else "",
+            message=donation.message,
+        )
+    )
+
+
+@router.post("/donations/declare", status_code=201, dependencies=[Depends(donation_limit)])
+async def declare_direct(
+    payload: DonationDeclareIn, background: BackgroundTasks, session: AsyncSession = SessionDep
+) -> dict[str, str]:
+    """Le donateur signale un envoi Wave ou Orange Money ; il compte une fois confirmé par l'admin."""
+    settings = get_settings()
+    numbers = {"wave": settings.donation_wave_number, "orange_money": settings.donation_orange_money_number}
+    if not numbers[payload.method]:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Ce moyen de paiement n'est pas disponible.")
+    label = DIRECT_METHODS[payload.method]
+    donation = Donation(
+        ref=random_ref("DIR-"),
+        amount_xof=payload.amount_xof,
+        donor_name=payload.donor_name.strip(),
+        message=payload.message.strip(),
+        is_public=payload.is_public,
+        payment_method=label,
+    )
+    session.add(donation)
+    await session.commit()
+    who = donation.donor_name or "Un donateur anonyme"
+    for admin in settings.admin_emails:
+        background.add_task(
+            _notify_admin,
+            admin,
+            f"Don {label} à confirmer : {payload.amount_xof} F CFA",
+            headline="Un don est à confirmer",
+            intro=f"{who} dit avoir envoyé un don par {label}. Vérifie sa réception, puis confirme-le.",
+            job_title=f"{payload.amount_xof} F CFA par {label}",
+            company=who,
+            note=donation.message,
+            action_url=f"{settings.public_url.rstrip('/')}/admin",
+            action_label="Confirmer dans l'administration",
+        )
+    return {"ref": donation.ref}
+
+
+async def _notify_admin(to: str, subject: str, **context: object) -> None:
+    try:
+        await send_email(to, subject, "submission", **context)
+    except Exception:
+        log.exception("Notification de don impossible")
+
+
 @router.post("/donations/checkout", dependencies=[Depends(donation_limit)])
 async def checkout(payload: DonationIn, session: AsyncSession = SessionDep) -> dict[str, str]:
     settings = get_settings()
@@ -228,20 +294,7 @@ async def paytech_ipn(request: Request, session: AsyncSession = SessionDep) -> d
         amount = int(
             float(str(form.get("final_item_price") or form.get("item_price") or donation.amount_xof))
         )
-        donation.status = DonationStatus.paid
-        donation.amount_xof = amount
-        donation.payment_method = str(form.get("payment_method", ""))[:60]
-        donation.paid_at = utcnow()
-        session.add(
-            LedgerEntry(
-                month=month_start(),
-                kind=LedgerKind.donation,
-                label=f"Don {donation.ref}",
-                amount_xof=amount,
-                public_name=donation.donor_name if donation.is_public else "",
-                message=donation.message,
-            )
-        )
+        mark_paid(session, donation, amount, str(form.get("payment_method", "")))
     elif event == "sale_canceled" and donation.status == DonationStatus.pending:
         donation.status = DonationStatus.cancelled
     await session.commit()

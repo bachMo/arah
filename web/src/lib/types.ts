@@ -22,7 +22,13 @@ export type PublicConfig = {
   demo_data: boolean;
   github_url: string;
   contact_email: string;
-  donations: { paytech: boolean; wave: string | null; orange_money: string | null; monthly_goal_xof: number };
+  donations: {
+    paytech: boolean;
+    wave: string | null;
+    orange_money: string | null;
+    account_name?: string | null;
+    monthly_goal_xof: number;
+  };
 };
 
 export type User = {

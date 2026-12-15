@@ -319,6 +319,14 @@ class DonationIn(BaseModel):
     is_public: bool = True
 
 
+class DonationDeclareIn(DonationIn):
+    method: Literal["wave", "orange_money"]
+
+
+class DonationConfirmIn(BaseModel):
+    amount_xof: int | None = Field(default=None, ge=1, le=5_000_000)
+
+
 class LedgerIn(BaseModel):
     month: date
     kind: Literal["cost", "donation"]

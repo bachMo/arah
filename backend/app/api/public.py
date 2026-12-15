@@ -33,6 +33,7 @@ async def public_config() -> dict:
             "paytech": s.paytech_enabled,
             "wave": s.donation_wave_number,
             "orange_money": s.donation_orange_money_number,
+            "account_name": s.donation_account_name,
             "monthly_goal_xof": s.donation_monthly_goal_xof,
         },
     }

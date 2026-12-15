@@ -1,0 +1,159 @@
+import { useMutation } from "@tanstack/react-query";
+import { ArrowLeft, Check, Copy, HeartHandshake, Phone } from "lucide-react";
+import { useState } from "react";
+import { t } from "../i18n";
+import { api, errorMessage } from "../lib/api";
+import { formatNumber } from "../lib/format";
+import { useToast } from "../lib/toast";
+import { Button, Notice } from "./ui";
+
+export type DirectMethod = "wave" | "orange_money";
+
+const BRAND: Record<DirectMethod, { name: string; qr: string; app: string }> = {
+  wave: { name: "Wave", qr: "/dons/wave.png", app: "Wave" },
+  orange_money: { name: "Orange Money", qr: "/dons/orange-money.png", app: "Max it" },
+};
+
+/** « +221783727298 » devient « +221 78 372 72 98 ». */
+export function formatPhone(raw: string) {
+  const digits = raw.replace(/\D/g, "");
+  const local = digits.startsWith("221") ? digits.slice(3) : digits;
+  if (local.length !== 9) return raw;
+  const parts = [local.slice(0, 2), local.slice(2, 5), local.slice(5, 7), local.slice(7)].join(" ");
+  return digits.startsWith("221") ? `+221 ${parts}` : parts;
+}
+
+type Donor = { donor_name: string; message: string; is_public: boolean };
+
+/** Don direct : QR code et numéro du compte Wave ou Orange Money, puis déclaration de l'envoi. */
+export function DirectPay({
+  method,
+  number,
+  amount,
+  donor,
+  holder,
+  onBack,
+}: {
+  method: DirectMethod;
+  number: string;
+  holder?: string | null;
+  amount: number;
+  donor: Donor;
+  onBack: () => void;
+}) {
+  const toast = useToast();
+  const brand = BRAND[method];
+  const [qrOk, setQrOk] = useState(true);
+  const xof = t("{number} F CFA", { number: formatNumber(amount) });
+  const pretty = formatPhone(number);
+
+  const declare = useMutation({
+    mutationFn: () => api.post<{ ref: string }>("/donations/declare", { ...donor, amount_xof: amount, method }),
+  });
+
+  const copy = () =>
+    navigator.clipboard.writeText(number.replace(/\s/g, "")).then(
+      () => toast.show(t("Numéro copié")),
+      () => toast.show(t("Copie impossible"), "error"),
+    );
+
+  if (declare.isSuccess) {
+    return (
+      <section className={`card card-pad pay-panel pay-${method} pay-done`} aria-live="polite">
+        <span className="pay-done-icon">
+          <HeartHandshake aria-hidden />
+        </span>
+        <h2 className="card-title">{t("Merci infiniment !")}</h2>
+        <p className="muted">
+          {t(
+            "Ton don de {xof} par {name} sera ajouté au compteur dès que j'aurai vu le transfert arriver, en général dans la journée.",
+            { xof, name: brand.name },
+          )}
+        </p>
+        <Button variant="ghost" icon={<ArrowLeft />} onClick={onBack}>
+          {t("Revenir à la page")}
+        </Button>
+      </section>
+    );
+  }
+
+  return (
+    <section className={`card card-pad pay-panel pay-${method}`} aria-labelledby="pay-title">
+      <button type="button" className="pay-back" onClick={onBack}>
+        <ArrowLeft aria-hidden />
+        {t("Changer le montant ou le moyen")}
+      </button>
+      <div className="pay-head">
+        <span className="pay-mark" aria-hidden />
+        <h2 id="pay-title" className="card-title">
+          {t("Envoie {xof} avec {name}", { xof, name: brand.name })}
+        </h2>
+      </div>
+
+      <div className="pay-body">
+        {qrOk && (
+          <figure className="pay-qr">
+            <img
+              src={brand.qr}
+              alt={t("QR code {name} pour envoyer ton don", { name: brand.name })}
+              width={220}
+              height={220}
+              onError={() => setQrOk(false)}
+            />
+            <figcaption className="tiny muted">
+              {t("Scanne-le avec l'application {app}.", { app: brand.app })}
+            </figcaption>
+          </figure>
+        )}
+
+        <div className="pay-steps">
+          <ol>
+            <li>
+              {qrOk
+                ? t("Ouvre {app} et scanne le QR code, ou envoie au numéro ci-dessous.", { app: brand.app })
+                : t("Ouvre {app} et envoie au numéro ci-dessous.", { app: brand.app })}
+            </li>
+            <li>{t("Saisis {xof} et valide le transfert.", { xof })}</li>
+            <li>{t("Reviens ici et touche « J'ai envoyé mon don ».")}</li>
+          </ol>
+
+          <div className="pay-number">
+            <div>
+              <span className="tiny muted">
+                {holder
+                  ? t("Numéro {name} · {holder}", { name: brand.name, holder })
+                  : t("Numéro {name}", { name: brand.name })}
+              </span>
+              <strong className="mono">{pretty}</strong>
+            </div>
+            <button type="button" className="btn btn-soft btn-sm" onClick={copy}>
+              <Copy aria-hidden />
+              {t("Copier")}
+            </button>
+          </div>
+          {method === "orange_money" && (
+            <a className="pay-ussd small" href="tel:%23144%23">
+              <Phone aria-hidden />
+              {t("Sans application : compose #144#")}
+            </a>
+          )}
+        </div>
+      </div>
+
+      {declare.isError && <Notice tone="error">{errorMessage(declare.error)}</Notice>}
+      <Button
+        variant="signal"
+        size="lg"
+        block
+        icon={<Check />}
+        loading={declare.isPending}
+        onClick={() => declare.mutate()}
+      >
+        {t("J'ai envoyé mon don")}
+      </Button>
+      <p className="tiny muted center">
+        {t("Ton don apparaît dans le compteur public une fois le transfert vérifié.")}
+      </p>
+    </section>
+  );
+}

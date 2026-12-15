@@ -26,6 +26,16 @@ export type Overview = {
     last_run_at: string | null;
   }[];
   ledger: { id: string; kind: "cost" | "donation"; label: string; amount_xof: number; month: string }[];
+  pending_donations: {
+    id: string;
+    ref: string;
+    amount_xof: number;
+    method: string;
+    donor_name: string;
+    message: string;
+    is_public: boolean;
+    created_at: string;
+  }[];
 };
 
 export function useOverview() {

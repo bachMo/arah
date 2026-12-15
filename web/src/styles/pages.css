@@ -3180,6 +3180,15 @@
   border-radius: 11px;
   background: var(--brand);
   box-shadow: inset 0 -6px 12px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+}
+
+.pay-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #fff;
 }
 
 .pay-name {

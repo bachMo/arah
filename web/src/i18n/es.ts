@@ -1198,6 +1198,7 @@ const messages: Record<string, string> = {
   "Donne ce que tu veux : chaque franc compte.": "Da lo que quieras: cada franco cuenta.",
   "Payer en ligne : Wave, Orange Money ou carte": "Pagar en línea: Wave, Orange Money o tarjeta",
   "Mode test : visible des administrateurs seulement, aucun argent ne circule.": "Modo de prueba: solo visible para administradores, no se mueve dinero real.",
+  "Envoi au numéro": "Envío al número",
 };
 
 export default messages;

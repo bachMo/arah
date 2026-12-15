@@ -1,9 +1,9 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { CreditCard, Cpu, HeartHandshake, MessageCircle, QrCode, Server, Smartphone } from "lucide-react";
+import { CreditCard, Cpu, HeartHandshake, MessageCircle, QrCode, Send, Server, Smartphone } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button, Field, Input, Notice, Skeleton, Toggle } from "../components/ui";
-import { DirectPay, type DirectMethod } from "../components/DirectPay";
+import { DirectPay, PayLogo, type DirectMethod } from "../components/DirectPay";
 import { api, errorMessage } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { formatDate, formatNumber, monthLabel } from "../lib/format";
@@ -271,13 +271,15 @@ export default function Support() {
                   <span className="field-label">{t("Choisis comment donner")}</span>
                   {directs.map((m) => (
                     <button key={m} type="button" className={`pay-method pay-${m}`} onClick={() => pick(m)}>
-                      <span className="pay-mark" aria-hidden />
+                      <PayLogo method={m} />
                       <span className="pay-name">
                         <strong>{m === "wave" ? "Wave" : "Orange Money"}</strong>
-                        <span className="tiny muted">{t("QR code ou numéro")}</span>
+                        <span className="tiny muted">
+                          {config?.donations[`${m}_link`] ? t("QR code ou numéro") : t("Envoi au numéro")}
+                        </span>
                       </span>
                       <span className="pay-go">
-                        <QrCode aria-hidden />
+                        {config?.donations[`${m}_link`] ? <QrCode aria-hidden /> : <Send aria-hidden />}
                       </span>
                     </button>
                   ))}

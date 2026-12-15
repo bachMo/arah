@@ -15,6 +15,19 @@ const BRAND: Record<DirectMethod, { name: string; app: string }> = {
   orange_money: { name: "Orange Money", app: "Max it" },
 };
 
+/**
+ * Logo officiel de l'opérateur, déposé dans public/paiement/ (wave.png, orange_money.png).
+ * Tant que le fichier manque, la pastille aux couleurs de l'opérateur reste affichée.
+ */
+export function PayLogo({ method }: { method: DirectMethod }) {
+  const [missing, setMissing] = useState(false);
+  return (
+    <span className="pay-mark" aria-hidden>
+      {!missing && <img src={`/paiement/${method}.png`} alt="" onError={() => setMissing(true)} />}
+    </span>
+  );
+}
+
 /** QR code net, dessiné à partir du lien de paiement (la bibliothèque n'est chargée qu'ici). */
 function useQrSvg(link?: string | null) {
   const [svg, setSvg] = useState<string | null>(null);
@@ -107,7 +120,7 @@ export function DirectPay({
         {t("Changer le montant ou le moyen")}
       </button>
       <div className="pay-head">
-        <span className="pay-mark" aria-hidden />
+        <PayLogo method={method} />
         <h2 id="pay-title" className="card-title">
           {t("Envoie {xof} avec {name}", { xof, name: brand.name })}
         </h2>

@@ -313,7 +313,8 @@ class AlertSettings(BaseModel):
 
 
 class DonationIn(BaseModel):
-    amount_xof: int = Field(ge=500, le=5_000_000)
+    # Aucun minimum : chacun donne ce qu'il veut.
+    amount_xof: int = Field(ge=1, le=5_000_000)
     donor_name: str = Field(default="", max_length=120)
     message: str = Field(default="", max_length=280)
     is_public: bool = True
@@ -321,6 +322,8 @@ class DonationIn(BaseModel):
 
 class DonationDeclareIn(DonationIn):
     method: Literal["wave", "orange_money"]
+    # Numéro qui a envoyé le don : il permet de confirmer le don dès que le transfert arrive.
+    payer_phone: str = Field(default="", max_length=32)
 
 
 class DonationConfirmIn(BaseModel):

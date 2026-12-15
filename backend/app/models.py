@@ -376,7 +376,42 @@ class Donation(Base):
     is_public: Mapped[bool] = mapped_column(Boolean, default=True)
     status: Mapped[DonationStatus] = mapped_column(_enum(DonationStatus), default=DonationStatus.pending)
     payment_method: Mapped[str] = mapped_column(String(60), default="")
+    # Numéro qui envoie le don (9 chiffres), pour le reconnaître dans les notifications reçues.
+    payer_phone: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    # Identifiant chez le prestataire (jeton PayDunya, référence de transfert…).
+    provider_ref: Mapped[str | None] = mapped_column(String(120), unique=True)
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created()
+
+
+class NoticeStatus(enum.StrEnum):
+    matched = "matched"
+    unmatched = "unmatched"
+    ambiguous = "ambiguous"
+    recorded = "recorded"
+    ignored = "ignored"
+
+
+class PaymentNotice(Base):
+    """Notification de réception Wave ou Orange Money relayée par le téléphone du projet."""
+
+    __tablename__ = "payment_notices"
+
+    id: Mapped[uuid.UUID] = _pk()
+    method: Mapped[str] = mapped_column(String(20), default="")
+    amount_xof: Mapped[int | None] = mapped_column(BigInteger)
+    payer_phone: Mapped[str] = mapped_column(String(20), default="")
+    payer_name: Mapped[str] = mapped_column(String(120), default="")
+    reference: Mapped[str] = mapped_column(String(120), default="")
+    sender: Mapped[str] = mapped_column(String(120), default="")
+    raw_text: Mapped[str] = mapped_column(Text, default="")
+    fingerprint: Mapped[str] = mapped_column(String(64), unique=True)
+    status: Mapped[NoticeStatus] = mapped_column(
+        _enum(NoticeStatus), default=NoticeStatus.unmatched, index=True
+    )
+    donation_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("donations.id", ondelete="SET NULL"), index=True
+    )
     created_at: Mapped[datetime] = _created()
 
 

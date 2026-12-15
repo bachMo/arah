@@ -118,6 +118,14 @@ class Settings(BaseSettings):
     # Nom du titulaire affiché à côté du numéro, pour rassurer le donateur.
     donation_account_name: str | None = None
     donation_monthly_goal_xof: int = 30000
+    # Jeton partagé avec l'application de relais du téléphone qui reçoit les dons : chaque SMS ou
+    # notification Wave / Orange Money reçu est transmis à /api/donations/relay et rapproché.
+    donation_relay_token: str | None = None
+    # PayDunya : « test » utilise l'environnement de démonstration (aucun argent ne circule).
+    paydunya_master_key: str | None = None
+    paydunya_private_key: str | None = None
+    paydunya_token: str | None = None
+    paydunya_mode: Literal["test", "live"] = "test"
     github_url: str = "https://github.com/bachMo/arah"
     contact_email: str = "contact@bachirsy.com"
 
@@ -178,6 +186,14 @@ class Settings(BaseSettings):
     @property
     def paytech_enabled(self) -> bool:
         return bool(self.paytech_api_key and self.paytech_api_secret)
+
+    @property
+    def paydunya_enabled(self) -> bool:
+        return bool(self.paydunya_master_key and self.paydunya_private_key and self.paydunya_token)
+
+    @property
+    def relay_enabled(self) -> bool:
+        return bool(self.donation_relay_token and len(self.donation_relay_token) >= 24)
 
     @property
     def whatsapp_ready(self) -> bool:

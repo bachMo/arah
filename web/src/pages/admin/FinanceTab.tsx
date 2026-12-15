@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, Trash2, X } from "lucide-react";
+import { Check, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { Button, Field, Input, Select, Skeleton } from "../../components/ui";
 import { api, errorMessage } from "../../lib/api";
-import { formatDate, formatNumber } from "../../lib/format";
+import { formatDate, formatNumber, relativeTime } from "../../lib/format";
 import { useToast } from "../../lib/toast";
 import { useOverview } from "./SourcesTab";
 
@@ -43,16 +43,80 @@ export function FinanceTab() {
     },
     onError: (e) => toast.show(errorMessage(e), "error"),
   });
+  const notice = useMutation({
+    mutationFn: ({ id, action }: { id: string; action: "record" | "ignore" }) =>
+      api.post(`/admin/payment-notices/${id}/${action}`),
+    onSuccess: (_, { action }) => {
+      toast.show(action === "record" ? "Don anonyme ajouté au compteur" : "Notification ignorée");
+      refresh();
+      queryClient.invalidateQueries({ queryKey: ["transparency"] });
+    },
+    onError: (e) => toast.show(errorMessage(e), "error"),
+  });
   const data = query.data;
   if (!data) return <Skeleton height={300} radius={24} />;
   return (
     <>
+      <section className="card card-pad stack" style={{ marginBottom: 20 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+          <h2 className="card-title">Vérification automatique des dons</h2>
+          <span className={`badge ${data.relay.enabled ? "badge-leaf" : "badge-sun"}`}>
+            {data.relay.enabled ? "Activée" : "Désactivée"}
+          </span>
+        </div>
+        <p className="small muted">
+          {data.relay.enabled
+            ? data.relay.last_notice_at
+              ? `Dernière notification reçue du téléphone ${relativeTime(data.relay.last_notice_at)}. Les dons déclarés sont confirmés dès que le transfert correspondant arrive.`
+              : "Aucune notification reçue pour l'instant : vérifie que l'application de relais tourne sur le téléphone."
+            : "Renseigne DONATION_RELAY_TOKEN et installe une application de relais sur le téléphone qui reçoit les dons."}
+        </p>
+        {data.payment_notices.length > 0 && (
+          <>
+            <p className="small">
+              Transferts reçus sans déclaration correspondante. Enregistre-les comme dons anonymes ou ignore-les.
+            </p>
+            <ul className="ledger">
+              {data.payment_notices.map((n) => (
+                <li key={n.id}>
+                  <span className={`badge ${n.method === "Wave" ? "badge-ocean" : "badge-sun"}`}>{n.method}</span>
+                  <span title={n.text}>
+                    {n.payer_name || n.payer_phone || "Expéditeur inconnu"} · {formatDate(n.created_at)}
+                    {n.status === "ambiguous" && <span className="tiny muted"> · plusieurs dons possibles</span>}
+                  </span>
+                  <strong className="tnum">{n.amount_xof ? `${formatNumber(n.amount_xof)} F` : "?"}</strong>
+                  <button
+                    type="button"
+                    className="icon-btn subtle"
+                    aria-label="Enregistrer comme don anonyme"
+                    title="Enregistrer comme don anonyme"
+                    disabled={notice.isPending || !n.amount_xof}
+                    onClick={() => notice.mutate({ id: n.id, action: "record" })}
+                  >
+                    <Plus />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn subtle"
+                    aria-label="Ignorer"
+                    title="Ignorer"
+                    disabled={notice.isPending}
+                    onClick={() => notice.mutate({ id: n.id, action: "ignore" })}
+                  >
+                    <X />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
       {data.pending_donations.length > 0 && (
         <section className="card card-pad stack" style={{ marginBottom: 20 }}>
           <h2 className="card-title">Dons à confirmer</h2>
           <p className="small muted">
-            Ces personnes disent avoir envoyé un don par Wave ou Orange Money. Vérifie la réception sur ton téléphone,
-            puis confirme : le don rejoint le compteur public.
+            Ces personnes disent avoir envoyé un don par Wave ou Orange Money, mais aucun transfert correspondant n'est
+            encore arrivé. Vérifie la réception sur ton téléphone, puis confirme : le don rejoint le compteur public.
           </p>
           <ul className="ledger">
             {data.pending_donations.map((d) => (
@@ -61,6 +125,7 @@ export function FinanceTab() {
                 <span>
                   {d.donor_name || "Anonyme"}
                   {!d.is_public && " (privé)"} · {formatDate(d.created_at)}
+                  {d.payer_phone && <span className="tiny muted"> · depuis le {d.payer_phone}</span>}
                   {d.message && <span className="tiny muted"> « {d.message} »</span>}
                 </span>
                 <strong className="tnum">{formatNumber(d.amount_xof)} F</strong>
@@ -92,8 +157,8 @@ export function FinanceTab() {
       <section className="card card-pad stack">
         <h2 className="card-title">Compteur public du mois</h2>
         <p className="small muted">
-          Coûts du serveur et dons directs (Wave, Orange Money). Les coûts d'IA et les dons PayTech sont comptés
-          automatiquement.
+          Coûts du serveur et dons reçus hors du site. Les coûts d'IA et les dons vérifiés automatiquement (relais du
+          téléphone, paiement en ligne) sont comptés tout seuls.
         </p>
         <form
           className="form-grid"

@@ -35,7 +35,7 @@ prévient par e-mail et aide à préparer la réponse. Il ne fait jamais rien d'
 | **Observatoire** | Tendances par secteur, émetteurs actifs, montants moyens, mots-clés émergents, et *ce qui te manque* pour répondre à plus d'offres. |
 | **Transparence** | Journal public de l'agent, compteur des coûts et des dons du mois, sources visibles. |
 | **Serveur MCP** | Les offres ouvertes accessibles depuis Claude, ChatGPT, Cursor ou VS Code : recherche, lecture d'une offre, dates limites proches, aperçu du marché. Public, gratuit, en lecture seule. |
-| **Dons** | PayTech (Wave, Orange Money, carte), numéros Wave et Orange Money, mur des donateurs. |
+| **Dons** | Montant libre, Wave et Orange Money vérifiés automatiquement, PayDunya ou PayTech, mur des donateurs. |
 | **Compte** | Inscription par e-mail ou Google, confirmation d'adresse, mot de passe oublié, export et suppression des données. |
 
 <table>
@@ -231,8 +231,17 @@ Le bouton apparaît automatiquement.
 
 - **PayTech** : renseigne `PAYTECH_API_KEY` et `PAYTECH_API_SECRET`, et déclare l'URL de notification
   `{API_URL}/api/donations/ipn`. Les dons confirmés s'ajoutent automatiquement au compteur.
-- **Wave / Orange Money** : renseigne `DONATION_WAVE_NUMBER` et `DONATION_ORANGE_MONEY_NUMBER`. Ajoute ces dons
-  au compteur depuis la page Administration.
+- **Wave / Orange Money** : renseigne `DONATION_WAVE_NUMBER` et `DONATION_ORANGE_MONEY_NUMBER`. Le donateur
+  envoie son don, puis le signale sur le site avec le numéro qui a payé.
+- **Vérification automatique** : installe sur le téléphone qui reçoit les dons une application qui relaie les SMS
+  et notifications vers une URL (par exemple Message487, disponible sur F-Droid). Choisis les applications Wave et
+  Orange Money (ou les SMS d'Orange Money), l'URL `{API_URL}/api/donations/relay` et l'en-tête
+  `Authorization: Bearer <DONATION_RELAY_TOKEN>`. Arah! ne garde que les messages de réception d'argent, puis
+  confirme le don déclaré correspondant (même moyen, même montant, même numéro). Les transferts sans déclaration
+  apparaissent dans l'onglet Finances, où tu peux les enregistrer comme dons anonymes.
+- **PayDunya** : renseigne `PAYDUNYA_MASTER_KEY`, `PAYDUNYA_PRIVATE_KEY` et `PAYDUNYA_TOKEN`. Avec
+  `PAYDUNYA_MODE=test`, le bouton de paiement en ligne n'est visible que des administrateurs et les paiements de
+  démonstration ne comptent pas ; passe à `live` une fois le compte marchand activé.
 - Les **coûts** du serveur s'ajoutent depuis l'administration ou avec
   `python -m app.cli add-cost "Serveur VPS" 6500`. Les coûts d'IA sont comptés automatiquement.
 

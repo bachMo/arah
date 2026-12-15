@@ -1,17 +1,17 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { CreditCard, Cpu, HeartHandshake, MessageCircle, QrCode, Server } from "lucide-react";
+import { CreditCard, Cpu, HeartHandshake, MessageCircle, QrCode, Server, Smartphone } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button, Field, Input, Notice, Skeleton, Toggle } from "../components/ui";
 import { DirectPay, type DirectMethod } from "../components/DirectPay";
 import { api, errorMessage } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { formatDate, formatNumber, monthLabel } from "../lib/format";
 import { useConfig, useDocumentTitle } from "../lib/hooks";
 import { useToast } from "../lib/toast";
-import type { Transparency } from "../lib/types";
+import type { DonationState, Transparency } from "../lib/types";
 import { t } from "../i18n";
 
-const PRESETS = [1000, 2500, 5000, 10000, 25000];
 const xof = (v: number) =>
   t("{number} F CFA", {
     number: formatNumber(v),
@@ -46,12 +46,32 @@ function History({ data }: { data: Transparency["history"] }) {
   );
 }
 
+/** Retour de la page de paiement en ligne : on suit l'arrivée du don jusqu'à sa confirmation. */
+function OnlineReturn({ ref_ }: { ref_: string }) {
+  const state = useQuery({
+    queryKey: ["donation", ref_],
+    queryFn: () => api.get<DonationState>(`/donations/${encodeURIComponent(ref_)}`),
+    refetchInterval: (q) => (q.state.data?.status === "pending" ? 4000 : false),
+  });
+  if (state.data?.status === "paid") {
+    return (
+      <Notice tone="success" icon={<HeartHandshake />}>
+        {t("Ton don de {xof} est bien arrivé. Merci infiniment !", { xof: xof(state.data.amount_xof) })}
+      </Notice>
+    );
+  }
+  if (state.data?.status === "cancelled") {
+    return <Notice tone="info">{t("Le paiement n'a pas abouti. Aucun montant n'a été débité.")}</Notice>;
+  }
+  return <Notice tone="info">{t("On vérifie ton paiement auprès de l'opérateur…")}</Notice>;
+}
+
 export default function Support() {
   useDocumentTitle(t("Soutenir Arah!"));
   const { data: config } = useConfig();
   const toast = useToast();
+  const { user } = useAuth();
   const [params] = useSearchParams();
-  const [amount, setAmount] = useState(5000);
   const [custom, setCustom] = useState("");
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
@@ -61,8 +81,8 @@ export default function Support() {
 
   const checkout = useMutation({
     mutationFn: () =>
-      api.post<{ redirect_url: string }>("/donations/checkout", {
-        amount_xof: custom ? Number(custom) : amount,
+      api.post<{ redirect_url: string }>(online === "paydunya" ? "/donations/paydunya" : "/donations/checkout", {
+        amount_xof: finalAmount,
         donor_name: name,
         message,
         is_public: isPublic,
@@ -75,21 +95,35 @@ export default function Support() {
   const month = query.data?.month;
   const goal = Math.max(month?.costs_xof ?? 0, config?.donations.monthly_goal_xof ?? 0);
   const coverage = goal ? Math.min(100, Math.round(((month?.donations_xof ?? 0) / goal) * 100)) : 0;
-  const finalAmount = custom ? Number(custom) : amount;
+  const finalAmount = Number(custom) || 0;
+  const paydunya = config?.donations.paydunya;
+  // En mode démonstration, le paiement PayDunya n'est proposé qu'aux administrateurs, pour tester.
+  const online =
+    paydunya === "live" || (paydunya === "test" && user?.is_admin)
+      ? "paydunya"
+      : config?.donations.paytech
+        ? "paytech"
+        : null;
 
+  const needAmount = () => {
+    if (finalAmount > 0) return true;
+    toast.show(t("Indique le montant que tu veux donner."), "error");
+    document.getElementById("custom")?.focus();
+    return false;
+  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (finalAmount >= 500) checkout.mutate();
+    if (online && needAmount()) checkout.mutate();
   };
   const directs = (["wave", "orange_money"] as const).filter((m) => config?.donations[m]);
   const pick = (m: DirectMethod) => {
-    if (finalAmount < 500) return toast.show(t("Le don minimum est de 500 F CFA."), "error");
-    setMethod(m);
+    if (needAmount()) setMethod(m);
   };
 
   return (
     <div className="page support-page">
       <div className="container">
+        {params.get("don") && <OnlineReturn ref_={params.get("don")!} />}
         {params.get("merci") && (
           <Notice tone="success" icon={<HeartHandshake />}>
             {t("Merci infiniment pour ton don ! Il apparaîtra dans le compteur dès sa confirmation par PayTech.")}
@@ -194,34 +228,31 @@ export default function Support() {
               amount={finalAmount}
               holder={config.donations.account_name}
               link={config.donations[`${method}_link`]}
+              autoCheck={config.donations.auto_check}
               donor={{ donor_name: name, message, is_public: isPublic }}
               onBack={() => setMethod(null)}
             />
           ) : (
             <form className="card card-pad stack donate-form" onSubmit={submit}>
               <h2 className="card-title">{t("Faire un don")}</h2>
-              <div className="amounts">
-                {PRESETS.map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    className="chip"
-                    aria-pressed={!custom && amount === p}
-                    onClick={() => (setAmount(p), setCustom(""))}
-                  >
-                    {t("{number} F", {
-                      number: formatNumber(p),
-                    })}
-                  </button>
-                ))}
-              </div>
-              <Field label={t("Autre montant (F CFA)")} htmlFor="custom">
+              <Field
+                label={t("Montant de ton don (F CFA)")}
+                htmlFor="custom"
+                hint={t("Donne ce que tu veux : chaque franc compte.")}
+              >
                 <Input
                   id="custom"
                   inputMode="numeric"
+                  autoComplete="off"
                   value={custom}
-                  onChange={(e) => setCustom(e.target.value.replace(/\D/g, "").slice(0, 7))}
-                  placeholder={t("Ex. 3000")}
+                  onChange={(e) =>
+                    setCustom(
+                      e.target.value
+                        .replace(/\D/g, "")
+                        .replace(/^0+/, "")
+                        .slice(0, 7),
+                    )
+                  }
                 />
               </Field>
               <div className="form-grid">
@@ -236,9 +267,6 @@ export default function Support() {
                 <span className="small">{t("Afficher mon nom et mon message parmi les donateurs")}</span>
                 <Toggle label={t("Don public")} checked={isPublic} onChange={setIsPublic} />
               </label>
-              {finalAmount > 0 && finalAmount < 500 && (
-                <p className="tiny muted">{t("Le don minimum est de 500 F CFA.")}</p>
-              )}
               {directs.length > 0 && (
                 <div className="pay-methods">
                   <span className="field-label">{t("Choisis comment donner")}</span>
@@ -256,7 +284,7 @@ export default function Support() {
                   ))}
                 </div>
               )}
-              {config?.donations.paytech && (
+              {online && (
                 <>
                   {checkout.isError && <Notice tone="error">{errorMessage(checkout.error)}</Notice>}
                   <Button
@@ -265,14 +293,20 @@ export default function Support() {
                     size="lg"
                     block
                     loading={checkout.isPending}
-                    disabled={finalAmount < 500}
-                    icon={<CreditCard />}
+                    icon={online === "paydunya" ? <Smartphone /> : <CreditCard />}
                   >
-                    {t("Payer par carte ou autre moyen")}
+                    {online === "paydunya"
+                      ? t("Payer en ligne : Wave, Orange Money ou carte")
+                      : t("Payer par carte ou autre moyen")}
                   </Button>
+                  {online === "paydunya" && paydunya === "test" && (
+                    <p className="tiny muted center">
+                      {t("Mode test : visible des administrateurs seulement, aucun argent ne circule.")}
+                    </p>
+                  )}
                 </>
               )}
-              {config && !directs.length && !config.donations.paytech && (
+              {config && !directs.length && !online && (
                 <Notice tone="info">{t("Les dons seront bientôt ouverts. Merci de ta patience !")}</Notice>
               )}
             </form>

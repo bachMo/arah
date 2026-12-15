@@ -56,3 +56,5 @@ auth_limit = RateLimit(10, 60, "auth")
 email_limit = RateLimit(4, 600, "email")
 llm_limit = RateLimit(12, 300, "llm")
 donation_limit = RateLimit(10, 600, "donation")
+# La page du donateur vérifie l'arrivée de son don toutes les quelques secondes.
+donation_status_limit = RateLimit(90, 600, "donation-status")

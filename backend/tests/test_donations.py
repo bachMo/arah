@@ -71,8 +71,12 @@ async def test_direct_donation_can_be_rejected(client: AsyncClient, monkeypatch)
     assert all(d["id"] != don["id"] for d in pending)
 
 
-async def test_declare_validates_input(client: AsyncClient):
+async def test_declare_validates_input(client: AsyncClient, monkeypatch):
+    monkeypatch.setattr(get_settings(), "donation_wave_number", "+221 78 372 72 98")
+    # Aucun minimum : même 100 F CFA sont les bienvenus.
     res = await client.post("/api/donations/declare", json={"amount_xof": 100, "method": "wave"})
+    assert res.status_code == 201
+    res = await client.post("/api/donations/declare", json={"amount_xof": 0, "method": "wave"})
     assert res.status_code == 422
     res = await client.post("/api/donations/declare", json={"amount_xof": 1000, "method": "paypal"})
     assert res.status_code == 422

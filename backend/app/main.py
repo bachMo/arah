@@ -32,7 +32,13 @@ from app.core.logging import setup_logging
 from app.core.security import CSRF_HEADER, SESSION_COOKIE
 
 log = logging.getLogger("arah")
-CSRF_EXEMPT = {"/api/donations/ipn", "/api/alerts/unsubscribe", "/api/mcp"}
+CSRF_EXEMPT = {
+    "/api/donations/ipn",
+    "/api/donations/relay",
+    "/api/donations/paydunya/ipn",
+    "/api/alerts/unsubscribe",
+    "/api/mcp",
+}
 
 
 @asynccontextmanager

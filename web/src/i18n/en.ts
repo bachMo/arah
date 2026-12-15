@@ -1160,6 +1160,8 @@ const messages: Record<string, string> = {
   "score": "scoring",
   "alertes": "alerts",
   "Opportunity Desk": "Opportunity Desk",
+  "Passer en mode sombre": "Switch to dark mode",
+  "Passer en mode clair": "Switch to light mode",
 };
 
 export default messages;

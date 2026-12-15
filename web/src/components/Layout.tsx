@@ -8,6 +8,7 @@ import { useConfig } from "../lib/hooks";
 import { GithubIcon } from "./icons";
 import { LanguageInline, LanguageMenu } from "./LanguageSwitcher";
 import { Logo } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
 import { ButtonLink } from "./ui";
 import { t } from "../i18n";
 
@@ -146,6 +147,7 @@ function Header() {
           ))}
         </nav>
         <div className="header-actions">
+          <ThemeToggle />
           <LanguageMenu />
           {user ? (
             <>
@@ -171,6 +173,7 @@ function Header() {
             </>
           )}
         </div>
+        <ThemeToggle className="theme-btn-mobile" />
         <button
           type="button"
           className="burger"

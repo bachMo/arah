@@ -46,7 +46,7 @@ function Flat({
           style={{ cursor: "pointer" }}
         />
       ))}
-      <circle r="4" fill="#15130f" />
+      <circle r="4" style={{ fill: "var(--ink)" }} />
     </svg>
   );
 }

@@ -79,7 +79,7 @@ export function SourcesTab() {
                   <td>
                     <strong>{s.name}</strong>
                     <div className="tiny muted cell-wrap">{s.url || s.slug}</div>
-                    {s.last_status === "error" && <div className="tiny cell-wrap" style={{ color: "#b42318" }}>{s.last_message.slice(0, 140)}</div>}
+                    {s.last_status === "error" && <div className="tiny cell-wrap" style={{ color: "var(--danger)" }}>{s.last_message.slice(0, 140)}</div>}
                   </td>
                   <td>{s.kind}</td>
                   <td>{relativeTime(s.last_run_at)}</td>

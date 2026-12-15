@@ -142,7 +142,7 @@
   --tone-soft: var(--plum-soft);
 }
 .admin-kpi.tone-sun {
-  --tone: #a76f00;
+  --tone: var(--sun-ink);
   --tone-soft: var(--sun-soft);
 }
 
@@ -526,7 +526,7 @@
 .drawer-danger {
   margin-top: 12px;
   padding: 14px 16px;
-  border: 1px solid #f3b8a5;
+  border: 1px solid var(--danger-line);
   border-radius: var(--radius);
   background: var(--signal-soft);
 }
@@ -654,7 +654,7 @@
 
 .score-pill.score-mid {
   background: var(--sun-soft);
-  color: #8a5b00;
+  color: var(--sun-ink);
 }
 
 .drawer-foot {
@@ -757,7 +757,7 @@
 }
 .type-donation .activity-icon {
   background: var(--sun-soft);
-  color: #8a5b00;
+  color: var(--sun-ink);
 }
 .type-run .activity-icon {
   background: var(--ink);

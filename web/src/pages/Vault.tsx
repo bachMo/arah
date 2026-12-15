@@ -174,7 +174,7 @@ export default function Vault() {
         )}
 
         {expiringSoon > 0 && (
-          <p className="small" style={{ margin: "8px 0 16px", color: "#8a5a00" }}>
+          <p className="small" style={{ margin: "8px 0 16px", color: "var(--sun-ink)" }}>
             {tp(
               expiringSoon,
               "{count} document expire bientôt ou est déjà périmé.",

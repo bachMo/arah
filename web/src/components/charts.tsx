@@ -120,7 +120,7 @@ export function AreaChart({ data, height = 220 }: { data: { month: string; count
         {active && (
           <g>
             <line x1={active.x} x2={active.x} y1={active.y} y2={geometry.baseline} className="hover-line" />
-            <circle cx={active.x} cy={active.y} r="5.5" fill="#fffdf8" stroke="#ff4f1f" strokeWidth="2.5" />
+            <circle cx={active.x} cy={active.y} r="5.5" style={{ fill: "var(--card)" }} stroke="#ff4f1f" strokeWidth="2.5" />
           </g>
         )}
       </svg>

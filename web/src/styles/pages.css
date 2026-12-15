@@ -258,7 +258,7 @@
 }
 
 .tone-sun {
-  --tone: #b77b00;
+  --tone: var(--sun-ink);
   --tone-soft: var(--sun-soft);
 }
 
@@ -358,7 +358,7 @@
   gap: 14px;
   padding: 28px;
   border-radius: var(--radius-xl);
-  background: linear-gradient(160deg, var(--paper-2), #e9dfcc);
+  background: linear-gradient(160deg, var(--paper-2), var(--line));
   border: 1px solid var(--line);
 }
 
@@ -511,7 +511,7 @@
   position: absolute;
   inset: 12%;
   border-radius: 50%;
-  border: 1px dashed rgba(21, 19, 15, 0.14);
+  border: 1px dashed rgba(var(--ink-rgb), 0.14);
 }
 
 .feature-orbit::after {
@@ -553,7 +553,7 @@
   margin: -11px;
   border-radius: 50%;
   background: var(--ink);
-  box-shadow: 0 0 0 10px rgba(21, 19, 15, 0.07);
+  box-shadow: 0 0 0 10px rgba(var(--ink-rgb), 0.07);
 }
 
 @keyframes twinkle {
@@ -712,13 +712,13 @@
 }
 
 .jobs-card-dark {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--paper);
+  background: var(--night);
+  border-color: var(--night);
+  color: var(--on-night);
 }
 
 .jobs-card-dark p {
-  color: #d9d0c0;
+  color: color-mix(in srgb, var(--on-night) 78%, var(--night));
 }
 
 .jobs-card-dark h2 .serif {
@@ -735,8 +735,8 @@
 }
 
 .jobs-card-dark .btn {
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--on-night);
+  color: var(--night);
 }
 
 @media (max-width: 860px) {
@@ -791,7 +791,7 @@
 
 .search-field:focus-within {
   border-color: var(--ink);
-  background: #fff;
+  background: var(--white);
 }
 
 .search-field svg {
@@ -1171,13 +1171,13 @@
 }
 
 .criterion.ok {
-  color: #146b45;
+  color: var(--leaf-ink);
   background: var(--leaf-soft);
 }
 
 .criterion.ko {
-  color: #9b1c12;
-  background: #fde8e6;
+  color: var(--danger);
+  background: var(--danger-soft);
 }
 
 .risks {
@@ -1191,7 +1191,7 @@
   display: flex;
   gap: 9px;
   font-size: 13.5px;
-  color: #8a5a00;
+  color: var(--sun-ink);
 }
 
 .risks svg {
@@ -1229,7 +1229,7 @@
   height: 42px;
   border-radius: 14px;
   border: 1.5px solid var(--line);
-  background: #fff;
+  background: var(--white);
   font-size: 14px;
   font-weight: 600;
   transition: all 0.15s;
@@ -1246,14 +1246,14 @@
 
 .feedback-btn.is-good {
   background: var(--leaf-soft);
-  border-color: #b6dfc8;
-  color: #146b45;
+  border-color: var(--leaf-line);
+  color: var(--leaf-ink);
 }
 
 .feedback-btn.is-bad {
-  background: #fde8e6;
-  border-color: #f4c6c0;
-  color: #9b1c12;
+  background: var(--danger-soft);
+  border-color: var(--danger-line);
+  color: var(--danger);
 }
 
 .side-links {
@@ -1340,7 +1340,7 @@
   aspect-ratio: 1;
   border-radius: 50%;
   background:
-    repeating-radial-gradient(circle, transparent 0 46px, rgba(21, 19, 15, 0.07) 46px 47px);
+    repeating-radial-gradient(circle, transparent 0 46px, rgba(var(--ink-rgb), 0.07) 46px 47px);
 }
 
 .auth-aside::after {
@@ -1569,7 +1569,7 @@
   padding: 18px;
   border-radius: 18px;
   border: 1.5px solid var(--line);
-  background: #fff;
+  background: var(--white);
   text-align: left;
   transition: all 0.15s var(--ease);
 }
@@ -1589,7 +1589,7 @@
 
 .choice[aria-pressed="true"] {
   border-color: var(--ink);
-  box-shadow: 0 0 0 3px rgba(21, 19, 15, 0.08);
+  box-shadow: 0 0 0 3px rgba(var(--ink-rgb), 0.08);
   background: var(--card);
 }
 
@@ -1798,7 +1798,7 @@
 }
 
 .timeline-row.ko .timeline-label em {
-  color: #b3330b;
+  color: var(--signal-ink);
 }
 
 .radar-toolbar {
@@ -1817,7 +1817,7 @@
   padding: 16px 20px;
   border-radius: var(--radius-l);
   background: var(--signal-soft);
-  color: #8f2a0a;
+  color: var(--signal-ink);
   font-weight: 600;
 }
 
@@ -1998,7 +1998,7 @@
   height: 22px;
   border-radius: 7px;
   border: 1.8px solid var(--line-2);
-  background: #fff;
+  background: var(--white);
   flex: none;
   display: grid;
   place-items: center;
@@ -2119,7 +2119,7 @@
 
 .outline-title:focus,
 .outline-points:focus {
-  background: #fff;
+  background: var(--white);
   border-radius: 6px;
   box-shadow: 0 0 0 2px var(--line);
 }
@@ -2145,7 +2145,7 @@
   padding: 12px 16px;
   border-radius: 14px;
   background: var(--leaf-soft);
-  color: #0f5c3a;
+  color: var(--leaf-ink);
   font-size: 14px;
   margin-bottom: 20px;
 }
@@ -2195,13 +2195,13 @@
 }
 
 .vault-item.is-danger .vault-icon {
-  background: #fde8e6;
-  color: #b42318;
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .vault-item.is-warn .vault-icon {
   background: var(--sun-soft);
-  color: #8a5a00;
+  color: var(--sun-ink);
 }
 
 .vault-item.is-ok .vault-icon {
@@ -2263,7 +2263,7 @@
     bottom: 0;
     margin: 0 calc(-1 * var(--gutter));
     padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom));
-    background: rgba(245, 241, 232, 0.94);
+    background: rgba(var(--paper-rgb), 0.94);
     border-top: 1px solid var(--line);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
@@ -2274,7 +2274,7 @@
 }
 
 .danger-zone {
-  border-color: #f4c6c0;
+  border-color: var(--danger-line);
 }
 
 /* ================= Constellation ================= */
@@ -2289,7 +2289,7 @@
   flex: 1;
   min-height: calc(100vh - var(--header-h));
   background:
-    radial-gradient(60% 60% at 50% 55%, rgba(255, 255, 255, 0.9), transparent 70%),
+    radial-gradient(60% 60% at 50% 55%, rgba(var(--white-rgb), 0.9), transparent 70%),
     radial-gradient(80% 80% at 80% 20%, rgba(255, 201, 60, 0.14), transparent 60%),
     radial-gradient(70% 70% at 15% 85%, rgba(36, 87, 197, 0.07), transparent 60%),
     var(--paper);
@@ -2317,7 +2317,7 @@
   max-width: 420px;
   padding: 20px 22px;
   border-radius: var(--radius-l);
-  background: rgba(255, 253, 248, 0.78);
+  background: rgba(var(--card-rgb), 0.78);
   border: 1px solid var(--line);
   backdrop-filter: blur(10px);
   display: flex;
@@ -2350,7 +2350,7 @@
 
 .constellation-controls .select {
   width: 240px;
-  background-color: rgba(255, 255, 255, 0.9);
+  background-color: rgba(var(--white-rgb), 0.9);
 }
 
 .urgency-legend {
@@ -2359,7 +2359,7 @@
   gap: 4px;
   padding: 8px;
   border-radius: 16px;
-  background: rgba(255, 253, 248, 0.82);
+  background: rgba(var(--card-rgb), 0.82);
   border: 1px solid var(--line);
   backdrop-filter: blur(10px);
 }
@@ -2447,7 +2447,7 @@
 
 .flat-ring {
   fill: none;
-  stroke: rgba(21, 19, 15, 0.1);
+  stroke: rgba(var(--ink-rgb), 0.1);
   stroke-dasharray: 2 3;
 }
 
@@ -2459,7 +2459,7 @@
 }
 
 .constellation-info {
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(var(--white-rgb), 0.7);
 }
 
 /* Sur ordinateur et tablette, le bloc reste compact : l'explication n'apparaît qu'au survol ou au clic sur (i). */
@@ -2637,7 +2637,7 @@
 }
 
 .trend.down {
-  color: #b42318;
+  color: var(--danger);
 }
 
 .trend.flat {
@@ -2738,7 +2738,7 @@
 
 .gap-icon.document {
   background: var(--sun-soft);
-  color: #8a5a00;
+  color: var(--sun-ink);
 }
 
 .gap-icon.competence {
@@ -2840,12 +2840,12 @@
 
 .level-warning .runlog-icon {
   background: var(--sun-soft);
-  color: #8a5a00;
+  color: var(--sun-ink);
 }
 
 .level-error .runlog-icon {
-  background: #fde8e6;
-  color: #b42318;
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .runlog-meta {
@@ -2867,7 +2867,7 @@
 }
 
 .level-warning p {
-  color: #6b4700;
+  color: var(--sun-ink);
 }
 
 .run-list,
@@ -3257,7 +3257,7 @@
   width: 18px;
   height: 18px;
   margin-top: 3px;
-  color: #8a5a00;
+  color: var(--sun-ink);
 }
 
 .apply-box .offer-text {
@@ -3273,7 +3273,7 @@
   padding: 14px 16px;
   border: 1.5px solid var(--line);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--white);
 }
 
 .toggle-row > div {
@@ -3348,7 +3348,7 @@
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--white);
 }
 
 .review-head > div {
@@ -3484,8 +3484,8 @@
   gap: 10px;
   padding: 14px 16px;
   border-radius: var(--radius);
-  background: var(--ink);
-  color: #fff;
+  background: var(--night);
+  color: var(--on-night);
   min-width: 0;
 }
 
@@ -3531,7 +3531,7 @@
 .mcp-copy.is-done {
   background: var(--leaf-soft);
   border-color: var(--leaf);
-  color: #146b45;
+  color: var(--leaf-ink);
 }
 
 .mcp-setup {
@@ -3594,8 +3594,8 @@
 .mcp-code {
   position: relative;
   border-radius: var(--radius);
-  background: var(--ink);
-  color: #f5f1e8;
+  background: var(--night);
+  color: var(--on-night);
 }
 
 .mcp-code pre {
@@ -3723,5 +3723,21 @@
   .mcp-code pre {
     padding-right: 20px;
     padding-top: 56px;
+  }
+}
+
+/* Mode sombre : les aplats pêche deviennent des braises. */
+@media screen {
+  :root[data-theme="dark"] .feature-dark {
+    background: radial-gradient(120% 90% at 85% 10%, #45291a 0%, #2e1c12 40%, #20160f 100%);
+    border-color: #3d2b1f;
+  }
+
+  :root[data-theme="dark"] .auth-aside {
+    background: radial-gradient(110% 80% at 80% 0%, #4d2c19, #33200f 42%, #22170e 100%);
+  }
+
+  :root[data-theme="dark"] .jobs-card-dark {
+    border-color: var(--line-2);
   }
 }

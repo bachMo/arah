@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
-import { ArrowLeft, Check, Copy, HeartHandshake, Phone } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeft, Check, Copy, ExternalLink, HeartHandshake, Phone } from "lucide-react";
+import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import { api, errorMessage } from "../lib/api";
 import { formatNumber } from "../lib/format";
@@ -9,10 +9,28 @@ import { Button, Notice } from "./ui";
 
 export type DirectMethod = "wave" | "orange_money";
 
-const BRAND: Record<DirectMethod, { name: string; qr: string; app: string }> = {
-  wave: { name: "Wave", qr: "/dons/wave.png", app: "Wave" },
-  orange_money: { name: "Orange Money", qr: "/dons/orange-money.png", app: "Max it" },
+const BRAND: Record<DirectMethod, { name: string; app: string }> = {
+  wave: { name: "Wave", app: "Wave" },
+  orange_money: { name: "Orange Money", app: "Max it" },
 };
+
+/** QR code net, dessiné à partir du lien de paiement (la bibliothèque n'est chargée qu'ici). */
+function useQrSvg(link?: string | null) {
+  const [svg, setSvg] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    setSvg(null);
+    if (!link) return;
+    import("qrcode")
+      .then((qr) => qr.toString(link, { type: "svg", margin: 1, errorCorrectionLevel: "M" }))
+      .then((out) => alive && setSvg(out))
+      .catch(() => alive && setSvg(null));
+    return () => {
+      alive = false;
+    };
+  }, [link]);
+  return svg;
+}
 
 /** « +221783727298 » devient « +221 78 372 72 98 ». */
 export function formatPhone(raw: string) {
@@ -32,18 +50,20 @@ export function DirectPay({
   amount,
   donor,
   holder,
+  link,
   onBack,
 }: {
   method: DirectMethod;
   number: string;
   holder?: string | null;
+  link?: string | null;
   amount: number;
   donor: Donor;
   onBack: () => void;
 }) {
   const toast = useToast();
   const brand = BRAND[method];
-  const [qrOk, setQrOk] = useState(true);
+  const svg = useQrSvg(link);
   const xof = t("{number} F CFA", { number: formatNumber(amount) });
   const pretty = formatPhone(number);
 
@@ -91,14 +111,14 @@ export function DirectPay({
       </div>
 
       <div className="pay-body">
-        {qrOk && (
+        {link && (
           <figure className="pay-qr">
-            <img
-              src={brand.qr}
-              alt={t("QR code {name} pour envoyer ton don", { name: brand.name })}
-              width={220}
-              height={220}
-              onError={() => setQrOk(false)}
+            <div
+              className="pay-qr-code"
+              role="img"
+              aria-label={t("QR code {name} pour envoyer ton don", { name: brand.name })}
+              // SVG produit localement par la bibliothèque qrcode à partir du lien configuré.
+              dangerouslySetInnerHTML={svg ? { __html: svg } : undefined}
             />
             <figcaption className="tiny muted">
               {t("Scanne-le avec l'application {app}.", { app: brand.app })}
@@ -109,7 +129,7 @@ export function DirectPay({
         <div className="pay-steps">
           <ol>
             <li>
-              {qrOk
+              {link
                 ? t("Ouvre {app} et scanne le QR code, ou envoie au numéro ci-dessous.", { app: brand.app })
                 : t("Ouvre {app} et envoie au numéro ci-dessous.", { app: brand.app })}
             </li>
@@ -131,6 +151,12 @@ export function DirectPay({
               {t("Copier")}
             </button>
           </div>
+          {link && (
+            <a className="btn btn-soft pay-open" href={link} target="_blank" rel="noopener noreferrer">
+              <ExternalLink aria-hidden />
+              {t("Ouvrir {app}", { app: brand.app })}
+            </a>
+          )}
           {method === "orange_money" && (
             <a className="pay-ussd small" href="tel:%23144%23">
               <Phone aria-hidden />

@@ -27,6 +27,8 @@ export type PublicConfig = {
     wave: string | null;
     orange_money: string | null;
     account_name?: string | null;
+    wave_link?: string | null;
+    orange_money_link?: string | null;
     monthly_goal_xof: number;
   };
 };

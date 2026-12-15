@@ -1183,6 +1183,7 @@ const messages: Record<string, string> = {
   "Ton don apparaît dans le compteur public une fois le transfert vérifié.": "Your donation shows in the public counter once the transfer is checked.",
   "Numéro {name} · {holder}": "{name} number · {holder}",
   "Numéro {name}": "{name} number",
+  "Ouvrir {app}": "Open {app}",
 };
 
 export default messages;

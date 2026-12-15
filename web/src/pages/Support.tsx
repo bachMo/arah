@@ -193,6 +193,7 @@ export default function Support() {
               number={config.donations[method]!}
               amount={finalAmount}
               holder={config.donations.account_name}
+              link={config.donations[`${method}_link`]}
               donor={{ donor_name: name, message, is_public: isPublic }}
               onBack={() => setMethod(null)}
             />

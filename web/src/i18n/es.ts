@@ -1191,6 +1191,7 @@ const messages: Record<string, string> = {
   "Ton don apparaît dans le compteur public une fois le transfert vérifié.": "Tu donación aparece en el contador público una vez verificada la transferencia.",
   "Numéro {name} · {holder}": "Número {name} · {holder}",
   "Numéro {name}": "Número {name}",
+  "Ouvrir {app}": "Abrir {app}",
 };
 
 export default messages;

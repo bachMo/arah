@@ -1,4 +1,5 @@
 import { CalendarRange, Compass, Handshake, Map as MapIcon } from "lucide-react";
+import clsx from "clsx";
 import { useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useDocumentTitle } from "../lib/hooks";
@@ -35,7 +36,8 @@ export default function ConstellationPage() {
   };
 
   return (
-    <div className="cst">
+    // La carte occupe tout l'écran, titre et onglets flottent par-dessus : on explore le cosmos.
+    <div className={clsx("cst", view === "carte" && "is-immersive")}>
       <header className="cst-head">
         <div className="cst-title">
           <span className="eyebrow">{t("Constellation")}</span>

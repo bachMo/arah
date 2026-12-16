@@ -4705,6 +4705,8 @@
 }
 
 .triage button {
+  white-space: nowrap;
+  padding: 0 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -4730,6 +4732,7 @@
 }
 
 .triage svg {
+  flex: none;
   width: 15px;
   height: 15px;
 }
@@ -5704,4 +5707,173 @@
   .picker-teaser .btn {
     width: 100%;
   }
+}
+
+/* ---------- Constellation · carte immersive (grand écran) ----------
+   La scène occupe toute la page ; titre, onglets, liste et outils flottent par-dessus. */
+@media (min-width: 901px) {
+  .cst.is-immersive {
+    position: relative;
+  }
+
+  .cst.is-immersive .cst-head {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 4;
+    border-bottom: 0;
+    background: linear-gradient(to bottom, rgba(var(--paper-rgb), 0.94) 40%, rgba(var(--paper-rgb), 0));
+    pointer-events: none;
+  }
+
+  .cst.is-immersive .cst-head > * {
+    pointer-events: auto;
+  }
+
+  .cst.is-immersive .cst-tabs {
+    backdrop-filter: blur(10px);
+  }
+
+  .cst.is-immersive .cst-map {
+    position: relative;
+    display: block;
+    flex: none;
+    height: calc(100vh - var(--header-h));
+    min-height: 620px;
+  }
+
+  .cst.is-immersive .cst-stage {
+    position: absolute;
+    inset: 0;
+  }
+
+  .cst.is-immersive .cst-side {
+    position: absolute;
+    z-index: 3;
+    left: 24px;
+    top: 118px;
+    bottom: 24px;
+    width: 360px;
+    padding: 20px 18px 22px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-l);
+    background: rgba(var(--card-rgb), 0.84);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 18px 50px rgba(21, 19, 15, 0.1);
+    transition:
+      transform 0.35s var(--ease),
+      opacity 0.25s;
+  }
+
+  /* La scène se recentre dans l'espace libre à droite du panneau, et reprend toute la largeur quand on le range. */
+  .cst.is-immersive .cst-stage .constellation-3d {
+    transition: left 0.35s var(--ease);
+  }
+
+  .cst.is-immersive .cst-side:not(.is-hidden) + .cst-stage .constellation-3d {
+    left: 374px;
+  }
+
+  .cst.is-immersive .cst-side > :nth-child(2) {
+    padding-right: 36px;
+  }
+
+  .cst.is-immersive .cst-side.is-hidden {
+    transform: translateX(calc(-100% - 40px));
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .cst.is-immersive .cst-tools {
+    top: auto;
+    bottom: 24px;
+    right: 24px;
+  }
+
+  .cst.is-immersive .cst-stage-hint {
+    top: auto;
+    left: 50%;
+    bottom: 30px;
+    max-width: calc(100% - 900px);
+    transform: translateX(-50%);
+    text-align: center;
+  }
+
+  .cst.is-immersive .star-card {
+    top: 118px;
+    right: 24px;
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1279px) {
+  .cst.is-immersive .cst-stage-hint {
+    display: none;
+  }
+
+  /* Titre et onglets restent sur une ligne au-dessus de la scène. */
+  .cst.is-immersive .cst-head {
+    grid-template-columns: auto 1fr;
+  }
+
+  .cst.is-immersive .cst-tabs {
+    justify-self: end;
+  }
+
+  .cst.is-immersive .cst-title h1 {
+    font-size: 24px;
+  }
+
+  .cst.is-immersive .cst-tab-text span {
+    display: none;
+  }
+}
+
+.cst-side-hide {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.cst-side-hide:hover {
+  color: var(--ink);
+  background: var(--paper-2);
+}
+
+.cst-side-hide svg {
+  width: 16px;
+  height: 16px;
+}
+
+.cst-list-pill {
+  position: absolute;
+  z-index: 3;
+  left: 24px;
+  top: 118px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(var(--card-rgb), 0.88);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px rgba(21, 19, 15, 0.1);
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  animation: cardIn 0.25s var(--ease);
+}
+
+.cst-list-pill svg {
+  width: 16px;
+  height: 16px;
+  color: var(--signal);
 }

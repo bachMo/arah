@@ -116,7 +116,7 @@ export function Constellation3D({
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
     // Un peu de recul au départ : toutes les galaxies et leurs étiquettes tiennent dans le cadre.
-    const home = new THREE.Vector3(0, 3.6, data.personal ? 18.5 : 19);
+    const home = new THREE.Vector3(0, 3.4, data.personal ? 16.5 : 17);
     camera.position.copy(home);
 
     const controls = new OrbitControls(camera, renderer.domElement);

@@ -1378,6 +1378,7 @@ const messages: Record<string, string> = {
   "Suivre ou trier sur la carte": "Follow or sort on the map",
   "L'annuaire des partenaires": "The partner directory",
   "Si ta structure choisit d'y apparaître, les autres membres connectés voient son nom, ses secteurs, ses pays, ses compétences, sa taille et sa présentation. Jamais ton adresse e-mail : elle n'est transmise que lorsque tu envoies toi-même une demande, pour qu'on puisse te répondre. Tu peux t'en retirer à tout moment depuis la Constellation.": "If your organisation chooses to be listed, other signed-in members see its name, sectors, countries, skills, size and description. Never your email address: it is only shared when you send a request yourself, so the other side can reply. You can leave the directory at any time from the Constellation.",
+  "Ranger le panneau": "Hide the panel",
 };
 
 export default messages;

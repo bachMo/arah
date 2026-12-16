@@ -5,7 +5,9 @@ import {
   ArrowUpRight,
   Bell,
   BellRing,
+  ChevronLeft,
   ChevronRight,
+  Orbit,
   Handshake,
   History,
   LocateFixed,
@@ -367,6 +369,11 @@ export function MapView({
   );
   const commands = useRef<MapCommands | null>(null);
   const [rotating, setRotating] = useState(true);
+  // Sur grand écran, la liste flotte au-dessus de la scène : on peut la ranger pour profiter du cosmos.
+  const [listOpen, setListOpen] = useState(true);
+  useEffect(() => {
+    if (active !== null) setListOpen(true);
+  }, [active]);
 
   // Échap referme d'abord la fiche de l'offre, puis la galaxie ouverte.
   useEffect(() => {
@@ -448,8 +455,17 @@ export function MapView({
         </ButtonLink>
       </div>
       <div className="cst-stage-hint tiny">
-        {data.personal ? t("Au centre : ton profil. Plus une offre est proche, plus elle te correspond.") : t("Chaque point est une offre ; les offres proches se ressemblent.")}
+        {data.personal
+          ? t("Au centre : ton profil. Plus une offre est proche, plus elle te correspond.")
+          : t("Chaque point est une offre ; les offres proches se ressemblent.")}
       </div>
+      {!small && !listOpen && (
+        <button type="button" className="cst-list-pill" onClick={() => setListOpen(true)}>
+          <Orbit aria-hidden />
+          {t("{n} galaxies", { n: data.clusters.length })}
+          <ChevronRight aria-hidden />
+        </button>
+      )}
       {star && (
         <StarCard
           node={star}
@@ -463,7 +479,18 @@ export function MapView({
 
   return (
     <div className="cst-map">
-      <aside className="cst-side">
+      <aside className={clsx("cst-side", !listOpen && "is-hidden")}>
+        {!small && (
+          <button
+            type="button"
+            className="cst-side-hide"
+            onClick={() => setListOpen(false)}
+            aria-label={t("Ranger le panneau")}
+            title={t("Ranger le panneau")}
+          >
+            <ChevronLeft aria-hidden />
+          </button>
+        )}
         {activeGalaxy ? (
           <GalaxyPanel
             galaxy={activeGalaxy}

@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agent.prompts import (
     CANDIDATE_PROFILE_PROMPT,
     CANDIDATE_PROFILE_SYSTEM,
+    DOCUMENT_DESCRIPTION,
     KIND_LIST,
     PROFILE_PROMPT,
     PROFILE_SYSTEM,
@@ -52,6 +53,8 @@ class ProfileSuggestion(BaseModel):
     contract_types: list[str] = Field(default_factory=list)
     experience_level: str | None = None
     remote_ok: bool = False
+    # Présentation courte, rédigée à partir d'un CV importé (vide quand l'utilisateur a écrit lui-même).
+    description: str = ""
     method: str = "règles"
 
     @field_validator("budget_min", "budget_max", mode="before")
@@ -68,6 +71,7 @@ class ProfileSuggestion(BaseModel):
         return self.model_copy(
             update={
                 "organization_name": self.organization_name.strip()[:200],
+                "description": self.description.strip()[:1500],
                 "org_type": self.org_type if self.org_type in ORG_TYPES else "autre",
                 "sectors": [s for s in self.sectors if s in SECTOR_BY_SLUG][:4],
                 "skills": clean_list(self.skills, limit=15, max_len=80),
@@ -237,16 +241,46 @@ async def suggest_profile(
     *,
     user_id: uuid.UUID | None,
     profile_kind: str = "organization",
+    from_document: bool = False,
 ) -> ProfileSuggestion:
+    """Propose un profil à partir d'une description libre ou du texte d'un CV importé."""
     if profile_kind == "candidate":
-        return await _suggest_candidate(session, llm, description, user_id=user_id)
+        suggestion = await _suggest_candidate(
+            session, llm, description, user_id=user_id, from_document=from_document
+        )
+    else:
+        suggestion = await _suggest_organization(
+            session, llm, description, user_id=user_id, from_document=from_document
+        )
+    if from_document and not suggestion.description:
+        suggestion = suggestion.model_copy(update={"description": document_intro(description)})
+    return suggestion
+
+
+def document_intro(text: str) -> str:
+    """Faute d'IA, le début du document sert de présentation, à retoucher par l'utilisateur."""
+    lines = [line.strip() for line in text.splitlines() if len(line.strip()) > 2]
+    return re.sub(r"\s+", " ", " ".join(lines))[:600].strip()
+
+
+async def _suggest_organization(
+    session: AsyncSession,
+    llm: LLMService,
+    description: str,
+    *,
+    user_id: uuid.UUID | None,
+    from_document: bool,
+) -> ProfileSuggestion:
     if llm.enabled:
         prompt = PROFILE_PROMPT.format(
             org_types=", ".join(ORG_TYPES),
             sectors=SECTOR_LIST,
             countries=", ".join(COUNTRY_BY_CODE),
             kinds=KIND_LIST,
-            content=wrap_untrusted("description", description, 6000),
+            extra=DOCUMENT_DESCRIPTION if from_document else "",
+            content=wrap_untrusted(
+                "document" if from_document else "description", description, 12000 if from_document else 6000
+            ),
         )
         data = await llm.complete_json(
             session,
@@ -255,7 +289,7 @@ async def suggest_profile(
             prompt=prompt,
             schema=ProfileSuggestion,
             tier="fast",
-            max_tokens=900,
+            max_tokens=1200,
             user_id=user_id,
         )
         if data is not None:
@@ -264,7 +298,12 @@ async def suggest_profile(
 
 
 async def _suggest_candidate(
-    session: AsyncSession, llm: LLMService, description: str, *, user_id: uuid.UUID | None
+    session: AsyncSession,
+    llm: LLMService,
+    description: str,
+    *,
+    user_id: uuid.UUID | None,
+    from_document: bool,
 ) -> ProfileSuggestion:
     if llm.enabled:
         prompt = CANDIDATE_PROFILE_PROMPT.format(
@@ -272,7 +311,10 @@ async def _suggest_candidate(
             countries=", ".join(COUNTRY_BY_CODE),
             contracts=", ".join(CONTRACT_TYPES),
             levels=", ".join(EXPERIENCE_LEVELS),
-            content=wrap_untrusted("parcours", description, 6000),
+            extra=DOCUMENT_DESCRIPTION if from_document else "",
+            content=wrap_untrusted(
+                "cv" if from_document else "parcours", description, 12000 if from_document else 6000
+            ),
         )
         data = await llm.complete_json(
             session,
@@ -281,7 +323,7 @@ async def _suggest_candidate(
             prompt=prompt,
             schema=ProfileSuggestion,
             tier="fast",
-            max_tokens=900,
+            max_tokens=1200,
             user_id=user_id,
         )
         if data is not None:

@@ -111,8 +111,8 @@ class Settings(BaseSettings):
     paytech_env: Literal["test", "prod"] = "test"
     donation_wave_number: str | None = None
     donation_orange_money_number: str | None = None
-    # Liens de paiement lus dans le QR code de chaque application (Wave : « Mon code QR »,
-    # Max it : « Mon QR code ») : le site en refait un QR net, à scanner depuis l'application.
+    # Liens de paiement lus dans le QR code de chaque application (Wave : QR marchand Wave
+    # Business, fixe ; Max it : « Mon QR code ») : le site en refait un QR net à scanner.
     donation_wave_link: str | None = None
     donation_orange_money_link: str | None = None
     # Nom du titulaire affiché à côté du numéro, pour rassurer le donateur.

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { ArrowLeft, ArrowRight, Check, MailWarning, PenLine, Sparkles } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, Check, FileUp, MailWarning, PenLine, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { EMPTY_PROFILE, ProfileForm, ProfileKindPicker, switchProfileKind } from "../components/ProfileForm";
 import { Button, Field, Notice, Textarea } from "../components/ui";
@@ -46,21 +46,38 @@ export default function Onboarding() {
     }
   }, [existing.data]);
 
+  const applySuggestion = (s: ProfileSuggestion, text: string) => {
+    const { method: m, description: summary, ...fields } = s;
+    const intro = summary || text;
+    setProfile((p) => ({
+      ...p,
+      ...fields,
+      organization_name: fields.organization_name || p.organization_name,
+      description: intro,
+      budget_min: fields.budget_min ?? p.budget_min,
+      budget_max: fields.budget_max ?? p.budget_max,
+    }));
+    setDescription(intro);
+    setMethod(m);
+    setStep(1);
+  };
   const suggest = useMutation({
     mutationFn: () =>
       api.post<ProfileSuggestion>("/profile/suggest", { description, profile_kind: profile.profile_kind }),
+    onSuccess: (s) => applySuggestion(s, description),
+  });
+  // Import d'un CV (PDF ou Word) ou d'un profil LinkedIn enregistré en PDF : l'agent préremplit le profil.
+  const fileInput = useRef<HTMLInputElement>(null);
+  const importCv = useMutation({
+    mutationFn: (file: File) => {
+      const form = new FormData();
+      form.append("document", file);
+      form.append("profile_kind", profile.profile_kind === "candidate" ? "candidate" : "organization");
+      return api.post<ProfileSuggestion>("/profile/import", form);
+    },
     onSuccess: (s) => {
-      const { method: m, ...fields } = s;
-      setProfile((p) => ({
-        ...p,
-        ...fields,
-        organization_name: fields.organization_name || p.organization_name,
-        description,
-        budget_min: fields.budget_min ?? p.budget_min,
-        budget_max: fields.budget_max ?? p.budget_max,
-      }));
-      setMethod(m);
-      setStep(1);
+      applySuggestion(s, "");
+      setMethod(`${s.method} · ${t("CV importé")}`);
     },
   });
 
@@ -153,6 +170,40 @@ export default function Onboarding() {
                     ? t(" L'agent remplit ton profil, tu corriges.")
                     : t(" On en déduit un premier profil, tu corriges.")}
                 </p>
+                <div className={clsx("cv-import", importCv.isPending && "is-busy")}>
+                  <input
+                    ref={fileInput}
+                    type="file"
+                    accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    hidden
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) importCv.mutate(file);
+                      e.target.value = "";
+                    }}
+                  />
+                  <span className="cv-import-icon" aria-hidden>
+                    <FileUp />
+                  </span>
+                  <div className="cv-import-text">
+                    <strong>{isCandidate ? t("Importe ton CV") : t("Importe ta plaquette ou ton CV")}</strong>
+                    <span className="small muted">
+                      {t("PDF ou Word, 5 Mo maximum. Ton profil LinkedIn marche aussi :")}{" "}
+                      <span className="nowrap">{t("Plus › Enregistrer au format PDF")}</span>
+                    </span>
+                  </div>
+                  <Button
+                    variant="soft"
+                    loading={importCv.isPending}
+                    onClick={() => fileInput.current?.click()}
+                  >
+                    {importCv.isPending ? t("Lecture…") : t("Choisir un fichier")}
+                  </Button>
+                </div>
+                {importCv.isError && <Notice tone="error">{errorMessage(importCv.error)}</Notice>}
+                <div className="or-sep" aria-hidden>
+                  <span>{t("ou raconte-le")}</span>
+                </div>
                 <Field
                   label={isCandidate ? t("Ton parcours") : t("Ton activité")}
                   htmlFor="desc"

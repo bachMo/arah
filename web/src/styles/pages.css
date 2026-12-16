@@ -3288,7 +3288,13 @@
   height: 100%;
 }
 
-/* Sur téléphone : un bouton qui ouvre directement l'application. */
+/* Sur téléphone : un bouton qui ouvre directement l'application (liens marchands Wave). */
+.pay-open {
+  display: none;
+  width: 100%;
+  margin-top: 10px;
+}
+
 .pay-steps ol {
   margin: 0 0 16px;
   padding-left: 20px;
@@ -3363,6 +3369,10 @@
   /* Sur téléphone, on ne peut pas scanner son propre écran : le numéro passe en premier. */
   .pay-qr {
     order: 2;
+  }
+
+  .pay-open {
+    display: inline-flex;
   }
 }
 
@@ -3937,5 +3947,255 @@
 
   :root[data-theme="dark"] .jobs-card-dark {
     border-color: var(--line-2);
+  }
+}
+
+/* Import du CV dans l'accueil */
+.cv-import {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 18px 0 4px;
+  padding: 16px 18px;
+  border: 1.5px dashed var(--line-2);
+  border-radius: var(--radius);
+  background: var(--paper);
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.cv-import:hover {
+  border-color: var(--signal);
+  background: var(--signal-soft);
+}
+
+.cv-import.is-busy {
+  border-style: solid;
+  border-color: var(--signal);
+}
+
+.cv-import-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--signal);
+  box-shadow: 0 1px 0 var(--line);
+}
+
+.cv-import-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.cv-import-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.or-sep {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 6px;
+  color: var(--faint);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.or-sep::before,
+.or-sep::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+@media (max-width: 640px) {
+  .cv-import {
+    flex-wrap: wrap;
+  }
+
+  .cv-import .btn {
+    width: 100%;
+  }
+}
+
+/* « En bref » : résumé opérationnel de l'offre */
+.brief {
+  margin-top: 30px;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--card);
+}
+
+.brief h2 {
+  font-size: 20px;
+  margin-bottom: 10px;
+}
+
+.brief-summary {
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.brief-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.brief-block {
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.brief-block h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+
+.brief-block h3 svg {
+  width: 16px;
+  height: 16px;
+  color: var(--signal);
+}
+
+.brief-when {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 18px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.brief-when > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--signal);
+}
+
+.brief-when-label {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.brief-when strong {
+  font-size: 17px;
+}
+
+.brief-when-left {
+  margin-left: auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.brief-when.is-soon .brief-when-left {
+  border-color: transparent;
+  background: var(--signal-soft);
+  color: var(--signal-ink);
+}
+
+.brief-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.brief-list li {
+  position: relative;
+  padding-left: 22px;
+  line-height: 1.45;
+}
+
+.brief-list li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0.55em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--leaf);
+}
+
+.brief-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.brief-steps li {
+  counter-increment: step;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  line-height: 1.45;
+}
+
+.brief-steps li::before {
+  content: counter(step);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.brief-more {
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .brief {
+    padding: 18px;
+  }
+
+  .brief-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .brief-when-left {
+    margin-left: 0;
   }
 }

@@ -214,6 +214,8 @@ class OpportunityDetail(OpportunityOut):
     description: str
     documents_required: list[str]
     eligibility: list[str]
+    apply_steps: list[str] = []
+    brief_i18n: dict[str, dict[str, list[str]]] = {}
     keywords: list[str]
     enrichment_method: str
     apply_info: str = ""

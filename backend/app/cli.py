@@ -5,6 +5,7 @@ python -m app.cli reminders      envoie les rappels du jour
 python -m app.cli digest         envoie les résumés en attente (ignore la fréquence)
 python -m app.cli llm-check      vérifie la connexion au fournisseur de modèles
 python -m app.cli full-text      complète les annonces déjà en base dont le texte est tronqué
+python -m app.cli refresh-briefs refait le résumé « En bref » des offres encore ouvertes (IA)
 python -m app.cli sources-check  lit chaque source sans rien enregistrer et affiche ce qu'elle renvoie
 python -m app.cli source list    affiche l'état de chaque source
 python -m app.cli source off SLUG / source on SLUG   met une source en pause ou la relance
@@ -187,6 +188,45 @@ async def _add_cost(label: str, amount: int, month: str | None) -> None:
     print(f"Coût ajouté : {label} · {amount} F CFA ({day:%m/%Y}).")
 
 
+async def _refresh_briefs(limit: int) -> None:
+    from sqlalchemy import or_
+
+    from app.agent.enrich import enrich_with_llm
+    from app.core.db import utcnow
+    from app.llm.service import BudgetExceeded, get_llm
+    from app.models import Opportunity
+
+    llm = get_llm()
+    if not llm.enabled:
+        print("Aucun fournisseur d'IA configuré : rien à faire.")
+        return
+    async with SessionLocal() as session:
+        rows = (
+            await session.scalars(
+                select(Opportunity)
+                .where(
+                    Opportunity.apply_steps == [],
+                    Opportunity.is_demo.is_(False),
+                    or_(Opportunity.deadline_at.is_(None), Opportunity.deadline_at >= utcnow()),
+                )
+                .order_by(Opportunity.deadline_at.asc().nulls_last(), Opportunity.created_at.desc())
+                .limit(limit)
+            )
+        ).all()
+        done = 0
+        for opp in rows:
+            try:
+                if await enrich_with_llm(session, llm, opp):
+                    done += 1
+            except BudgetExceeded:
+                print("Plafond quotidien de dépenses IA atteint : relance la commande demain.")
+                break
+            if done % 10 == 0:
+                await session.commit()
+        await session.commit()
+    print(f"{done} résumé(s) refait(s) sur {len(rows)} offre(s) ouverte(s).")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description="Commandes d'Arah!")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -196,6 +236,8 @@ def main() -> None:
     sub.add_parser("llm-check")
     full = sub.add_parser("full-text")
     full.add_argument("--limit", type=int, default=500)
+    briefs = sub.add_parser("refresh-briefs")
+    briefs.add_argument("--limit", type=int, default=200)
     check = sub.add_parser("sources-check")
     check.add_argument("slug", nargs="?")
     source = sub.add_parser("source")
@@ -222,6 +264,8 @@ def main() -> None:
                 await _llm_check()
             elif args.command == "full-text":
                 await _full_text(args.limit)
+            elif args.command == "refresh-briefs":
+                await _refresh_briefs(args.limit)
             elif args.command == "sources-check":
                 await _sources_check(args.slug)
             elif args.command == "source":

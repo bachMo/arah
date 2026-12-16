@@ -216,6 +216,10 @@ class Opportunity(Base):
         ARRAY(String(200)), default=list, server_default="{}"
     )
     eligibility: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
+    # Étapes concrètes pour postuler ou participer, affichées dans « En bref ».
+    apply_steps: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
+    # Conditions et étapes traduites : {"en": {"eligibility": [...], "steps": [...]}, "es": {...}}
+    brief_i18n: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
     keywords: Mapped[list[str]] = _str_array()
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)

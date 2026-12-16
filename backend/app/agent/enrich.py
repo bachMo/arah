@@ -38,6 +38,11 @@ class EnrichmentOut(BaseModel):
     deadline: date | None = None
     documents_required: list[str] = Field(default_factory=list)
     eligibility: list[str] = Field(default_factory=list)
+    eligibility_en: list[str] = Field(default_factory=list)
+    eligibility_es: list[str] = Field(default_factory=list)
+    apply_steps: list[str] = Field(default_factory=list)
+    apply_steps_en: list[str] = Field(default_factory=list)
+    apply_steps_es: list[str] = Field(default_factory=list)
     keywords: list[str] = Field(default_factory=list)
     contract_type: str | None = None
     experience_level: str | None = None
@@ -121,7 +126,20 @@ def apply_llm(opp: Opportunity, data: EnrichmentOut, model: str) -> None:
     docs = clean_list(data.documents_required, limit=8, max_len=180)
     if docs:
         opp.documents_required = docs
-    opp.eligibility = clean_list(data.eligibility, limit=6, max_len=400)
+    opp.eligibility = clean_list(data.eligibility, limit=5, max_len=300)
+    opp.apply_steps = clean_list(data.apply_steps, limit=5, max_len=200)
+    brief: dict[str, dict[str, list[str]]] = {}
+    for lang, conditions, steps in (
+        ("en", data.eligibility_en, data.apply_steps_en),
+        ("es", data.eligibility_es, data.apply_steps_es),
+    ):
+        entry = {
+            "eligibility": clean_list(conditions, limit=5, max_len=300),
+            "steps": clean_list(steps, limit=5, max_len=200),
+        }
+        if entry["eligibility"] or entry["steps"]:
+            brief[lang] = entry
+    opp.brief_i18n = brief
     keywords = clean_list(data.keywords, limit=8, max_len=60)
     if keywords:
         opp.keywords = keywords
@@ -156,7 +174,7 @@ async def enrich_with_llm(session: AsyncSession, llm: LLMService, opp: Opportuni
         prompt=prompt,
         schema=EnrichmentOut,
         tier="fast",
-        max_tokens=1200,
+        max_tokens=2000,
         run_id=run_id,
     )
     if data is None:

@@ -73,6 +73,8 @@ export type Profile = {
 
 export type ProfileSuggestion = Omit<Profile, "description" | "certifications" | "team_size" | "past_references"> & {
   method: string;
+  /** Présentation rédigée à partir d'un CV importé. */
+  description?: string;
 };
 
 export type MatchStatus = "new" | "interested" | "preparing" | "submitted" | "ignored" | "won" | "lost";
@@ -119,6 +121,8 @@ export type OpportunityDetail = Opportunity & {
   description: string;
   documents_required: string[];
   eligibility: string[];
+  apply_steps?: string[];
+  brief_i18n?: Record<string, { eligibility?: string[]; steps?: string[] }>;
   keywords: string[];
   language: string;
   enrichment_method: string;

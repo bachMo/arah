@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.pipeline import first_match_for_user
 from app.agent.profile_extract import ProfileSuggestion, suggest_profile
 from app.api.deps import SessionDep, current_user
+from app.core.documents import UnreadableDocument, document_text
 from app.core.ratelimit import llm_limit
 from app.llm.service import BudgetExceeded, get_llm
 from app.models import AlertFrequency, Match, MatchStatus, Profile, User
@@ -60,6 +61,43 @@ async def suggest(
     try:
         suggestion = await suggest_profile(
             session, get_llm(), payload.description, user_id=user.id, profile_kind=payload.profile_kind
+        )
+    except BudgetExceeded as exc:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc)) from exc
+    await session.commit()
+    return suggestion
+
+
+MAX_CV_BYTES = 5 * 1024 * 1024
+
+
+@router.post("/import", response_model=ProfileSuggestion, dependencies=[Depends(llm_limit)])
+async def import_document(
+    document: UploadFile = File(...),
+    profile_kind: str = Form(default="candidate"),
+    user: User = Depends(current_user),
+    session: AsyncSession = SessionDep,
+) -> ProfileSuggestion:
+    """Préremplit le profil à partir d'un CV ou d'un profil LinkedIn exporté en PDF.
+
+    Le document est lu en mémoire puis oublié : seul le profil proposé est renvoyé.
+    """
+    content = await document.read(MAX_CV_BYTES + 1)
+    if len(content) > MAX_CV_BYTES:
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, detail="Le fichier dépasse 5 Mo.")
+    try:
+        text = document_text(document.filename or "", content)
+    except UnreadableDocument as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    if len(text) < 80:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Aucun texte lisible dans ce document (c'est peut-être un scan). Décris ton parcours à la place.",
+        )
+    kind = profile_kind if profile_kind in {"candidate", "organization"} else "candidate"
+    try:
+        suggestion = await suggest_profile(
+            session, get_llm(), text, user_id=user.id, profile_kind=kind, from_document=True
         )
     except BudgetExceeded as exc:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc)) from exc

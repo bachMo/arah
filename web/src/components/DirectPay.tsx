@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { ArrowLeft, Check, Copy, HeartHandshake, Phone } from "lucide-react";
+import { ArrowLeft, Check, Copy, ExternalLink, HeartHandshake, Phone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import { api, errorMessage } from "../lib/api";
@@ -46,6 +46,20 @@ function useQrSvg(link?: string | null) {
   return svg;
 }
 
+/**
+ * Seuls les liens marchands Wave (pay.wave.com) sont de vraies pages web : sur téléphone,
+ * ils ouvrent directement l'application. Les liens des QR personnels ne servent qu'au scanner.
+ */
+export function openableLink(link?: string | null): string | null {
+  if (!link) return null;
+  try {
+    const url = new URL(link);
+    return url.protocol === "https:" && url.hostname === "pay.wave.com" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 /** « +221783727298 » devient « +221 78 372 72 98 ». */
 export function formatPhone(raw: string) {
   const digits = raw.replace(/\D/g, "");
@@ -78,6 +92,7 @@ export function DirectPay({
   const toast = useToast();
   const brand = BRAND[method];
   const svg = useQrSvg(link);
+  const open = openableLink(link);
   const xof = t("{number} F CFA", { number: formatNumber(amount) });
   const pretty = formatPhone(number);
 
@@ -167,6 +182,12 @@ export function DirectPay({
               {t("Copier")}
             </button>
           </div>
+          {open && (
+            <a className="btn btn-signal pay-open" href={open} target="_blank" rel="noopener noreferrer">
+              <ExternalLink aria-hidden />
+              {t("Payer avec {app}", { app: brand.app })}
+            </a>
+          )}
           {method === "orange_money" && (
             <a className="pay-ussd small" href="tel:%23144%23">
               <Phone aria-hidden />

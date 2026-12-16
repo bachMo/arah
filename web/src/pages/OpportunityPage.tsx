@@ -13,9 +13,11 @@ import {
   FileCheck2,
   FileText,
   HelpCircle,
+  ListChecks,
   Link2,
   MapPin,
   Send,
+  Footprints,
   ThumbsDown,
   ThumbsUp,
   Wand2,
@@ -40,7 +42,7 @@ import { daysLeft, formatDate, formatMoney, summaryLang, summaryOf } from "../li
 import { useDocumentTitle, useTaxonomy } from "../lib/hooks";
 import { useToast } from "../lib/toast";
 import type { MatchStatus, Opportunity, OpportunityDetail } from "../lib/types";
-import { t } from "../i18n";
+import { getLang, t } from "../i18n";
 import { translateGenerated } from "../i18n/generated";
 
 const STATUS_FLOW: MatchStatus[] = ["interested", "preparing", "submitted", "won", "lost"];
@@ -198,12 +200,7 @@ export default function OpportunityPage() {
               </div>
             </dl>
 
-            <section className="detail-section">
-              <h2>{t("En bref")}</h2>
-              <p className="detail-summary" lang={summaryLang(o)}>
-                {summaryOf(o) || t("Résumé indisponible.")}
-              </p>
-            </section>
+            <Brief o={o} remaining={remaining} />
 
             {isJob && o.apply_info && (
               <section className="detail-section">
@@ -223,17 +220,6 @@ export default function OpportunityPage() {
                     <li key={d}>
                       <FileCheck2 /> {t(d)}
                     </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            {o.eligibility.length > 0 && (
-              <section className="detail-section">
-                <h2>{t("Conditions d'éligibilité")}</h2>
-                <ul className="bullets">
-                  {o.eligibility.map((e) => (
-                    <li key={e}>{e}</li>
                   ))}
                 </ul>
               </section>
@@ -448,5 +434,79 @@ export default function OpportunityPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+/** Résumé opérationnel : de quoi il s'agit, jusqu'à quand, pour qui, et comment s'y prendre. */
+function Brief({ o, remaining }: { o: OpportunityDetail; remaining: number | null }) {
+  const lang = getLang();
+  const local = lang !== "fr" ? o.brief_i18n?.[lang] : undefined;
+  const eligibility = (local?.eligibility?.length ? local.eligibility : o.eligibility).slice(0, 5);
+  const eligibilityLang = local?.eligibility?.length ? lang : o.language;
+  const given = local?.steps?.length ? local.steps : (o.apply_steps ?? []);
+  const stepsLang = local?.steps?.length ? lang : o.language;
+  const isJob = o.kind === "job";
+
+  // Sans étapes extraites de l'avis, on reste sur des étapes génériques mais exactes.
+  const steps = given.length
+    ? given.slice(0, 5)
+    : [
+        isJob ? t("Lire l'offre en entier sur le site d'origine") : t("Lire l'avis complet sur le site d'origine"),
+        ...(!isJob && o.documents_required.length ? [t("Rassembler les pièces demandées")] : []),
+        o.deadline_at
+          ? t("Déposer ta candidature avant le {date}", { date: formatDate(o.deadline_at) })
+          : t("Déposer ta candidature au plus vite"),
+      ];
+
+  let when = t("Sans date limite");
+  if (remaining !== null) {
+    if (remaining < 0) when = t("Clôturée");
+    else if (remaining === 0) when = t("Dernier jour");
+    else if (remaining === 1) when = t("Demain");
+    else when = t("Dans {n} jours", { n: remaining });
+  }
+
+  return (
+    <section className="brief" aria-labelledby="brief-title">
+      <h2 id="brief-title">{t("En bref")}</h2>
+      <p className="brief-summary" lang={summaryLang(o)}>
+        {summaryOf(o) || t("Résumé indisponible.")}
+      </p>
+
+      <div className={clsx("brief-when", remaining !== null && remaining >= 0 && remaining <= 7 && "is-soon")}>
+        <CalendarClock aria-hidden />
+        <span className="brief-when-label">{t("Date limite")}</span>
+        <strong>{o.deadline_at ? formatDate(o.deadline_at) : t("Non précisée")}</strong>
+        {o.deadline_at && <span className="brief-when-left">{when}</span>}
+      </div>
+
+      <div className="brief-grid">
+        <div className="brief-block">
+          <h3>
+            <ListChecks /> {t("Qui peut postuler")}
+          </h3>
+          {eligibility.length > 0 ? (
+            <ul className="brief-list" lang={eligibilityLang}>
+              {eligibility.map((e) => (
+                <li key={e}>{e}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">{t("Conditions non précisées : vérifie-les dans l'avis original.")}</p>
+          )}
+        </div>
+
+        <div className="brief-block">
+          <h3>
+            <Footprints /> {t("Comment faire")}
+          </h3>
+          <ol className="brief-steps" lang={given.length ? stepsLang : undefined}>
+            {steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
   );
 }

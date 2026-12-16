@@ -14,6 +14,10 @@ export function RequireAuth({ children, admin = false }: { children: ReactNode; 
     );
   }
   if (!user) return <Navigate to={`/connexion?suite=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  // Adresse e-mail non confirmée : rien n'est accessible avant la confirmation.
+  if (!user.is_verified) {
+    return <Navigate to={`/confirmer-email?suite=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  }
   if (admin && !user.is_admin) return <Navigate to={homePath(user)} replace />;
   return <>{children}</>;
 }

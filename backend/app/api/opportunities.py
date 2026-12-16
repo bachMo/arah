@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent import constellation
 from app.agent.observatory import market_overview, user_position
-from app.api.deps import SessionDep, current_user, current_user_optional
+from app.api.deps import SessionDep, current_user_optional, verified_user
 from app.core.db import utcnow
 from app.models import Match, Opportunity, OpportunityKind, Preparation, User
 from app.schemas import MatchOut, OpportunityDetail, OpportunityOut, Page
@@ -207,5 +207,5 @@ async def observatory(sector: str | None = None, session: AsyncSession = Session
 
 
 @router.get("/observatory/me")
-async def observatory_me(user: User = Depends(current_user), session: AsyncSession = SessionDep) -> dict:
+async def observatory_me(user: User = Depends(verified_user), session: AsyncSession = SessionDep) -> dict:
     return await user_position(session, user)

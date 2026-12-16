@@ -18,6 +18,7 @@ const Register = lazy(() => import("./pages/auth/Register"));
 const Forgot = lazy(() => import("./pages/auth/Forgot"));
 const Reset = lazy(() => import("./pages/auth/Reset"));
 const Verify = lazy(() => import("./pages/auth/Verify"));
+const CheckEmail = lazy(() => import("./pages/auth/CheckEmail"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 const Radar = lazy(() => import("./pages/Radar"));
 const Prepare = lazy(() => import("./pages/Prepare"));
@@ -67,6 +68,7 @@ const router = createBrowserRouter(
             { path: "/mot-de-passe-oublie", element: s(<Forgot />) },
             { path: "/reinitialiser", element: s(<Reset />) },
             { path: "/verifier", element: s(<Verify />) },
+            { path: "/confirmer-email", element: s(<CheckEmail />) },
             { path: "/desabonnement", element: s(<Unsubscribe />) },
             { path: "/bienvenue", element: auth(<Onboarding />) },
             {

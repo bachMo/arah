@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { ArrowLeft, ArrowRight, Check, FileUp, MailWarning, PenLine, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ExternalLink, FileUp, PenLine, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { EMPTY_PROFILE, ProfileForm, ProfileKindPicker, switchProfileKind } from "../components/ProfileForm";
@@ -24,7 +24,7 @@ const RECRUITER_STEPS = ["Toi", "Ta structure"];
 
 export default function Onboarding() {
   useDocumentTitle(t("Bienvenue"));
-  const { user, refresh } = useAuth();
+  const { refresh } = useAuth();
   const { data: config } = useConfig();
   const navigate = useNavigate();
   const toast = useToast();
@@ -123,15 +123,6 @@ export default function Onboarding() {
           ))}
         </div>
 
-        {user && !user.is_verified && (
-          <Notice tone="info" icon={<MailWarning />}>
-            {t("Un e-mail de confirmation vient de partir vers")} <strong>{user.email}</strong>
-            {t(". Confirme ton adresse pour {v}", {
-              v: isRecruiter ? t("pouvoir publier tes offres.") : t("recevoir tes alertes."),
-            })}
-          </Notice>
-        )}
-
         {step === 0 && (
           <section className="onboarding-card card card-pad">
             <span className="eyebrow">{t("Étape 1")}</span>
@@ -188,8 +179,7 @@ export default function Onboarding() {
                   <div className="cv-import-text">
                     <strong>{isCandidate ? t("Importe ton CV") : t("Importe ta plaquette ou ton CV")}</strong>
                     <span className="small muted">
-                      {t("PDF ou Word, 5 Mo maximum. Ton profil LinkedIn marche aussi :")}{" "}
-                      <span className="nowrap">{t("Plus › Enregistrer au format PDF")}</span>
+                      {t("PDF ou Word, 5 Mo maximum. Ton profil LinkedIn marche aussi, en PDF.")}
                     </span>
                   </div>
                   <Button
@@ -200,6 +190,7 @@ export default function Onboarding() {
                     {importCv.isPending ? t("Lecture…") : t("Choisir un fichier")}
                   </Button>
                 </div>
+                <LinkedInGuide />
                 {importCv.isError && <Notice tone="error">{errorMessage(importCv.error)}</Notice>}
                 <div className="or-sep" aria-hidden>
                   <span>{t("ou raconte-le")}</span>
@@ -361,5 +352,44 @@ export default function Onboarding() {
         )}
       </div>
     </div>
+  );
+}
+
+/** Pas d'API LinkedIn ouverte pour lire un parcours : on guide vers l'export PDF du profil. */
+function LinkedInGuide() {
+  return (
+    <details className="li-guide">
+      <summary>{t("Comment récupérer mon profil LinkedIn en PDF ?")}</summary>
+      <div className="li-guide-body">
+        <div>
+          <h3>{t("Sur ordinateur")}</h3>
+          <ol>
+            <li>
+              {t("Ouvre")}{" "}
+              <a className="link li-guide-link" href="https://www.linkedin.com/in/me/" target="_blank" rel="noopener noreferrer">
+                {t("ton profil LinkedIn")}
+                <ExternalLink aria-hidden className="li-guide-ext" />
+              </a>
+              .
+            </li>
+            <li>{t("Sous ta photo, clique sur « Plus » (parfois « Ressources »).")}</li>
+            <li>{t("Choisis « Enregistrer au format PDF » : le fichier se télécharge.")}</li>
+            <li>{t("Reviens ici, touche « Choisir un fichier » et sélectionne ce PDF.")}</li>
+          </ol>
+        </div>
+        <div>
+          <h3>{t("Sur téléphone")}</h3>
+          <ol>
+            <li>{t("L'application LinkedIn ne permet pas l'export : ouvre linkedin.com dans Safari ou Chrome.")}</li>
+            <li>
+              {t(
+                "Affiche la version ordinateur (Safari : « aA » puis « Site pour ordinateur » ; Chrome : ⋮ puis « Version pour ordinateur »).",
+              )}
+            </li>
+            <li>{t("Suis les mêmes étapes : le PDF arrive dans tes téléchargements (Fichiers sur iPhone).")}</li>
+          </ol>
+        </div>
+      </div>
+    </details>
   );
 }

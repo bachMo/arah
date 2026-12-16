@@ -45,7 +45,7 @@ export default function Verify() {
       {mutation.isSuccess && (
         <div className="stack">
           <Notice tone="success" icon={<CheckCircle2 />}>
-            {t("C'est tout bon : tu recevras désormais tes alertes par e-mail.")}
+            {t("Ton compte est activé. Tu peux continuer.")}
           </Notice>
           <ButtonLink to={homePath(mutation.data)} variant="signal">
             {t("Continuer")}
@@ -56,11 +56,10 @@ export default function Verify() {
         <div className="stack">
           <Notice tone="error">{token ? errorMessage(mutation.error) : t("Ce lien est incomplet.")}</Notice>
           <p className="small muted">
-            {t("Connecte-toi puis demande un nouveau lien depuis tes")}{" "}
-            <Link className="link" to="/reglages">
-              {t("réglages")}
+            {t("Le lien a peut-être expiré.")}{" "}
+            <Link className="link" to="/confirmer-email">
+              {t("Recevoir un nouveau lien")}
             </Link>
-            .
           </p>
         </div>
       )}

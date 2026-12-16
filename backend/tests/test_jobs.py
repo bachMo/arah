@@ -158,6 +158,9 @@ async def test_recruiter_profile_gets_no_opportunities(client: AsyncClient):
         json={"email": "recrute@example.com", "password": "motdepasse2026", "full_name": "RH"},
     )
     assert res.status_code == 201
+    from tests.test_api import confirm_email
+
+    await confirm_email(client, res.json()["id"])
     profile = {
         "profile_kind": "recruiter",
         "organization_name": "Cabinet Exemple",

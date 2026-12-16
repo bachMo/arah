@@ -32,7 +32,8 @@ export default function Register() {
     mutationFn: () => api.post<User>("/auth/register", { ...form, locale: getLang() }),
     onSuccess: (user) => {
       setUser(user);
-      navigate(safeNext(params.get("suite")) ?? "/bienvenue", { replace: true });
+      const next = safeNext(params.get("suite")) ?? "/bienvenue";
+      navigate(`/confirmer-email?suite=${encodeURIComponent(next)}`, { replace: true });
     },
   });
   const fields = mutation.error instanceof ApiError ? mutation.error.fields : {};

@@ -10,7 +10,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.matching import OpportunityData, ProfileData, score_match
-from app.api.deps import SessionDep, current_user
+from app.api.deps import SessionDep, verified_user
 from app.api.opportunities import opportunity_out
 from app.core.db import utcnow
 from app.models import Feedback, Match, MatchStatus, Opportunity, User
@@ -42,7 +42,7 @@ async def radar(
     sort: Literal["score", "deadline", "recent"] = "score",
     page: int = Query(default=1, ge=1, le=500),
     size: int = Query(default=20, ge=1, le=50),
-    user: User = Depends(current_user),
+    user: User = Depends(verified_user),
     session: AsyncSession = SessionDep,
 ) -> Page:
     now = utcnow()
@@ -82,7 +82,7 @@ async def radar(
 
 
 @router.get("/summary")
-async def summary(user: User = Depends(current_user), session: AsyncSession = SessionDep) -> dict:
+async def summary(user: User = Depends(verified_user), session: AsyncSession = SessionDep) -> dict:
     now = utcnow()
     open_clause = or_(Opportunity.deadline_at.is_(None), Opportunity.deadline_at >= now)
     rows = (
@@ -148,7 +148,7 @@ async def summary(user: User = Depends(current_user), session: AsyncSession = Se
 
 
 @router.get("/timeline")
-async def timeline(user: User = Depends(current_user), session: AsyncSession = SessionDep) -> list[dict]:
+async def timeline(user: User = Depends(verified_user), session: AsyncSession = SessionDep) -> list[dict]:
     """Météo des dates limites : les offres suivies, placées sur leur date, avec le temps de préparation estimé."""
     now = utcnow()
     rows = (
@@ -191,7 +191,7 @@ async def timeline(user: User = Depends(current_user), session: AsyncSession = S
 async def update_match(
     opportunity_id: uuid.UUID,
     payload: MatchUpdate,
-    user: User = Depends(current_user),
+    user: User = Depends(verified_user),
     session: AsyncSession = SessionDep,
 ) -> OpportunityOut:
     opp = await session.get(Opportunity, opportunity_id)

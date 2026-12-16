@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { CalendarClock, Gauge, MailWarning, Radar as RadarIcon, Sparkles, Target, UserRoundCog } from "lucide-react";
+import { CalendarClock, Gauge, Radar as RadarIcon, Sparkles, Target, UserRoundCog } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { OpportunityCard, OpportunitySkeleton } from "../components/Opportunity";
@@ -159,12 +159,6 @@ export default function Radar() {
     onError: (e) => toast.show(errorMessage(e), "error"),
   });
 
-  const resend = useMutation({
-    mutationFn: () => api.post<{ detail: string }>("/auth/resend-verification"),
-    onSuccess: (r) => toast.show(r.detail),
-    onError: (e) => toast.show(errorMessage(e), "error"),
-  });
-
   const tabs = useMemo(() => {
     const counts = summary.data?.counts ?? {};
     return [
@@ -226,16 +220,6 @@ export default function Radar() {
           </div>
         </div>
 
-        {user && !user.is_verified && (
-          <Notice tone="info" icon={<MailWarning />}>
-            <span>
-              {t("Confirme ton adresse")} <strong>{user.email}</strong> {t("pour recevoir tes alertes.")}{" "}
-              <button type="button" className="link" onClick={() => resend.mutate()} disabled={resend.isPending}>
-                {t("Renvoyer l'e-mail")}
-              </button>
-            </span>
-          </Notice>
-        )}
         {params.get("bienvenue") && (
           <Notice tone="success" icon={<Sparkles />}>
             <span>

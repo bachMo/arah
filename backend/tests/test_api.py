@@ -17,12 +17,20 @@ PROFILE = {
 }
 
 
-async def register(client: AsyncClient, email: str) -> dict:
+async def register(client: AsyncClient, email: str, *, verified: bool = True) -> dict:
     res = await client.post(
         "/api/auth/register", json={"email": email, "password": "motdepasse2026", "full_name": "Awa Ndiaye"}
     )
     assert res.status_code == 201, res.text
-    return res.json()
+    user = res.json()
+    if verified:
+        await confirm_email(client, user["id"])
+    return user
+
+
+async def confirm_email(client: AsyncClient, user_id: str) -> None:
+    token = create_action_token("verify", user_id, hours=1)
+    assert (await client.post("/api/auth/verify", json={"token": token})).status_code == 200
 
 
 async def test_health_and_config(client: AsyncClient):
@@ -34,7 +42,7 @@ async def test_health_and_config(client: AsyncClient):
 
 
 async def test_auth_lifecycle(client: AsyncClient):
-    user = await register(client, "Awa@Example.com")
+    user = await register(client, "Awa@Example.com", verified=False)
     assert user["email"] == "awa@example.com" and not user["is_verified"]
     assert (
         await client.post("/api/auth/register", json={"email": "awa@example.com", "password": "autre2026xx"})
@@ -178,3 +186,15 @@ async def test_admin_routes_are_protected(client: AsyncClient):
         "/api/admin/ledger", json={"month": "2026-11-01", "kind": "cost", "label": "VPS", "amount_xof": 6500}
     )
     assert cost.status_code == 201
+
+
+async def test_unconfirmed_email_blocks_profile_and_radar(client: AsyncClient):
+    user = await register(client, "pas-encore@example.com", verified=False)
+    blocked = await client.put("/api/profile", json=PROFILE)
+    assert blocked.status_code == 403 and "Confirme" in blocked.json()["detail"]
+    assert (await client.get("/api/radar/summary")).status_code == 403
+    # Le compte reste accessible pour renvoyer le lien ou se déconnecter.
+    assert (await client.get("/api/auth/me")).status_code == 200
+    assert (await client.post("/api/auth/resend-verification")).status_code == 202
+    await confirm_email(client, user["id"])
+    assert (await client.put("/api/profile", json=PROFILE)).status_code == 200

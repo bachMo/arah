@@ -40,6 +40,13 @@ async def current_user(user: User | None = Depends(current_user_optional)) -> Us
     return user
 
 
+async def verified_user(user: User = Depends(current_user)) -> User:
+    """Le profil, le radar et l'aide à la réponse demandent une adresse e-mail confirmée."""
+    if not user.is_verified:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Confirme ton adresse e-mail pour continuer.")
+    return user
+
+
 async def admin_user(user: User = Depends(current_user)) -> User:
     if not user.is_admin:
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Réservé aux administrateurs.")

@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.pipeline import first_match_for_user
 from app.agent.profile_extract import ProfileSuggestion, suggest_profile
-from app.api.deps import SessionDep, current_user
+from app.api.deps import SessionDep, verified_user
 from app.core.documents import UnreadableDocument, document_text
 from app.core.ratelimit import llm_limit
 from app.llm.service import BudgetExceeded, get_llm
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/profile", tags=["profil"])
 
 
 @router.get("", response_model=ProfileOut | None)
-async def get_profile(user: User = Depends(current_user)) -> Profile | None:
+async def get_profile(user: User = Depends(verified_user)) -> Profile | None:
     return user.profile
 
 
@@ -25,7 +25,7 @@ async def get_profile(user: User = Depends(current_user)) -> Profile | None:
 async def save_profile(
     payload: ProfileIn,
     background: BackgroundTasks,
-    user: User = Depends(current_user),
+    user: User = Depends(verified_user),
     session: AsyncSession = SessionDep,
 ) -> Profile:
     if payload.budget_min and payload.budget_max and payload.budget_min > payload.budget_max:
@@ -56,7 +56,7 @@ async def save_profile(
 
 @router.post("/suggest", response_model=ProfileSuggestion, dependencies=[Depends(llm_limit)])
 async def suggest(
-    payload: DescribeIn, user: User = Depends(current_user), session: AsyncSession = SessionDep
+    payload: DescribeIn, user: User = Depends(verified_user), session: AsyncSession = SessionDep
 ) -> ProfileSuggestion:
     try:
         suggestion = await suggest_profile(
@@ -75,7 +75,7 @@ MAX_CV_BYTES = 5 * 1024 * 1024
 async def import_document(
     document: UploadFile = File(...),
     profile_kind: str = Form(default="candidate"),
-    user: User = Depends(current_user),
+    user: User = Depends(verified_user),
     session: AsyncSession = SessionDep,
 ) -> ProfileSuggestion:
     """Préremplit le profil à partir d'un CV ou d'un profil LinkedIn exporté en PDF.

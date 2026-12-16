@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.writer import draft_response, export_markdown, new_id, read_pdf
-from app.api.deps import SessionDep, current_user
+from app.api.deps import SessionDep, verified_user
 from app.core.db import utcnow
 from app.core.ratelimit import llm_limit
 from app.core.text import normalize
@@ -36,7 +36,7 @@ async def _load(
 
 @router.get("/{opportunity_id}", response_model=PreparationOut | None)
 async def get_preparation(
-    opportunity_id: uuid.UUID, user: User = Depends(current_user), session: AsyncSession = SessionDep
+    opportunity_id: uuid.UUID, user: User = Depends(verified_user), session: AsyncSession = SessionDep
 ) -> Preparation | None:
     _, prep = await _load(session, user, opportunity_id)
     return prep
@@ -47,7 +47,7 @@ async def generate(
     opportunity_id: uuid.UUID,
     document: UploadFile | None = File(default=None),
     document_text: str = Form(default="", max_length=60000),
-    user: User = Depends(current_user),
+    user: User = Depends(verified_user),
     session: AsyncSession = SessionDep,
 ) -> Preparation:
     opp, prep = await _load(session, user, opportunity_id)
@@ -108,7 +108,7 @@ async def generate(
 async def save(
     opportunity_id: uuid.UUID,
     payload: PreparationIn,
-    user: User = Depends(current_user),
+    user: User = Depends(verified_user),
     session: AsyncSession = SessionDep,
 ) -> Preparation:
     opp, prep = await _load(session, user, opportunity_id)
@@ -129,7 +129,7 @@ async def save(
 
 @router.post("/{opportunity_id}/validate", response_model=PreparationOut)
 async def validate(
-    opportunity_id: uuid.UUID, user: User = Depends(current_user), session: AsyncSession = SessionDep
+    opportunity_id: uuid.UUID, user: User = Depends(verified_user), session: AsyncSession = SessionDep
 ) -> Preparation:
     _, prep = await _load(session, user, opportunity_id)
     if prep is None:
@@ -142,7 +142,7 @@ async def validate(
 
 @router.get("/{opportunity_id}/export", response_class=PlainTextResponse)
 async def export(
-    opportunity_id: uuid.UUID, user: User = Depends(current_user), session: AsyncSession = SessionDep
+    opportunity_id: uuid.UUID, user: User = Depends(verified_user), session: AsyncSession = SessionDep
 ) -> PlainTextResponse:
     opp, prep = await _load(session, user, opportunity_id)
     if prep is None:

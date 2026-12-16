@@ -22,10 +22,10 @@ ENRICH_PROMPT = """Analyse l'offre ci-dessous et renvoie un objet JSON avec exac
 - "budget_currency" : "XOF", "EUR", "USD" ou null ;
 - "deadline" : date limite de dépôt au format AAAA-MM-JJ ou null ;
 - "documents_required" : pièces à fournir, libellés courts en français (8 au maximum) ;
-- "eligibility" : les conditions d'éligibilité essentielles (qui peut postuler, pays, diplôme, expérience, statut), 3 à 5 phrases de moins de 15 mots, en français ;
-- "eligibility_en" et "eligibility_es" : les mêmes conditions, traduites en anglais et en espagnol ;
-- "apply_steps" : 2 à 5 étapes concrètes, dans l'ordre, pour postuler ou participer, chacune commençant par un verbe à l'infinitif et de moins de 15 mots (par exemple « Créer un compte sur le portail de l'émetteur », « Envoyer le dossier par e-mail avant la date limite ») ; liste vide si le texte ne dit pas comment faire ;
-- "apply_steps_en" et "apply_steps_es" : les mêmes étapes, traduites en anglais et en espagnol ;
+- "eligibility" : les conditions d'éligibilité essentielles (qui peut postuler, pays, diplôme, expérience, statut), liste JSON de 3 à 5 chaînes, chacune de moins de 15 mots, en français ;
+- "eligibility_en" et "eligibility_es" : les mêmes conditions, traduites en anglais et en espagnol (listes JSON aussi) ;
+- "apply_steps" : liste JSON de 2 à 5 étapes concrètes, dans l'ordre, pour postuler ou participer, chacune commençant par un verbe à l'infinitif et de moins de 15 mots (par exemple « Créer un compte sur le portail de l'émetteur », « Envoyer le dossier par e-mail avant la date limite ») ; liste vide si le texte ne dit pas comment faire ;
+- "apply_steps_en" et "apply_steps_es" : les mêmes étapes, traduites en anglais et en espagnol (listes JSON aussi) ;
 - "keywords" : 5 à 8 mots-clés en français ;
 - "contract_type" : pour une offre d'emploi, une valeur parmi {contracts}, sinon null ;
 - "experience_level" : pour une offre d'emploi, une valeur parmi {levels}, sinon null ;

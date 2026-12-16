@@ -213,16 +213,25 @@ async def _refresh_briefs(limit: int) -> None:
                 .limit(limit)
             )
         ).all()
-        done = 0
+        done = failures = 0
         for opp in rows:
             try:
-                if await enrich_with_llm(session, llm, opp):
-                    done += 1
+                ok = await enrich_with_llm(session, llm, opp)
             except BudgetExceeded:
                 print("Plafond quotidien de dépenses IA atteint : relance la commande demain.")
                 break
-            if done % 10 == 0:
-                await session.commit()
+            if ok:
+                done += 1
+                failures = 0
+                if done % 10 == 0:
+                    await session.commit()
+            else:
+                failures += 1
+                # Plusieurs échecs d'affilée : crédits épuisés ou fournisseur en panne, inutile d'insister.
+                if failures >= 5:
+                    print("5 échecs d'affilée : vérifie tes crédits chez le fournisseur d'IA, puis relance.")
+                    break
+                await asyncio.sleep(2)
         await session.commit()
     print(f"{done} résumé(s) refait(s) sur {len(rows)} offre(s) ouverte(s).")
 

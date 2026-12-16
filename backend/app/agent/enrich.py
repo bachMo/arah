@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, date, datetime, time
 
 from pydantic import BaseModel, Field, field_validator
@@ -57,6 +58,30 @@ class EnrichmentOut(BaseModel):
             return int(digits) if digits else None
         if isinstance(value, float):
             return int(value)
+        return value
+
+    @field_validator(
+        "sectors",
+        "documents_required",
+        "eligibility",
+        "eligibility_en",
+        "eligibility_es",
+        "apply_steps",
+        "apply_steps_en",
+        "apply_steps_es",
+        "keywords",
+        mode="before",
+    )
+    @classmethod
+    def _as_list(cls, value: object) -> object:
+        # Certains modèles renvoient un paragraphe au lieu d'une liste : on le découpe en phrases.
+        if value is None:
+            return []
+        if isinstance(value, str):
+            parts = re.split(r"\n+|(?<=[.;!?])\s+(?=[A-ZÀ-ÖØ-Þ0-9])|^\s*[-•*]\s*", value.strip())
+            return [p.strip(" -•*\t").rstrip(";") for p in parts if p and p.strip(" -•*\t")]
+        if isinstance(value, list):
+            return [str(v) for v in value if v is not None and str(v).strip()]
         return value
 
     @field_validator("deadline", mode="before")

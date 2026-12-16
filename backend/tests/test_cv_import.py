@@ -81,3 +81,18 @@ def test_brief_keeps_steps_and_translations():
     assert opp.apply_steps == ["Créer un compte sur le portail", "Déposer le dossier avant la date limite"]
     assert opp.brief_i18n["en"]["steps"][0] == "Create an account on the portal"
     assert "es" not in opp.brief_i18n
+
+
+def test_enrichment_accepts_paragraphs_instead_of_lists():
+    from app.agent.enrich import EnrichmentOut
+
+    data = EnrichmentOut.model_validate(
+        {
+            "eligibility": "Jeunes diplômés. Basé à Dakar ou à Abidjan.",
+            "apply_steps": "- Créer un compte\n- Envoyer le dossier",
+            "eligibility_en": None,
+        }
+    )
+    assert data.eligibility == ["Jeunes diplômés.", "Basé à Dakar ou à Abidjan."]
+    assert data.apply_steps == ["Créer un compte", "Envoyer le dossier"]
+    assert data.eligibility_en == []

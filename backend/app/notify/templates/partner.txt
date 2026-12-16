@@ -1,0 +1,15 @@
+{{ _("Une structure veut s'associer avec toi") }}
+
+{{ _("{sender} t'a trouvé dans l'annuaire des partenaires d'Arah! et aimerait en parler.", sender=sender) }}
+{% if opportunity_title %}
+{{ _("À propos de l'offre :") }} {{ opportunity_title }}
+{{ opportunity_url }}
+{% endif %}
+
+{{ message }}
+
+{{ _("Pour lui répondre, réponds simplement à cet e-mail : ta réponse arrivera à {email}.", email=sender_email) }}
+
+{{ _("Tu reçois ce message parce que ta structure est visible dans l'annuaire des partenaires. Tu peux la masquer à tout moment depuis la Constellation.") }}
+
+— {{ app_name }}

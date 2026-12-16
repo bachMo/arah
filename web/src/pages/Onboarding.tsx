@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { ArrowLeft, ArrowRight, Check, ExternalLink, FileUp, PenLine, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { GalaxyPicker } from "../components/GalaxyPicker";
 import { EMPTY_PROFILE, ProfileForm, ProfileKindPicker, switchProfileKind } from "../components/ProfileForm";
 import { Button, Field, Notice, Textarea } from "../components/ui";
 import { api, ApiError, errorMessage } from "../lib/api";
@@ -230,6 +231,13 @@ export default function Onboarding() {
                     {t("Remplir mon profil")}
                   </Button>
                 </div>
+                <GalaxyPicker
+                  profileKind={isCandidate ? "candidate" : "organization"}
+                  onPicked={(s) => {
+                    applySuggestion(s, s.description ?? "");
+                    setMethod(t("choisi sur la carte"));
+                  }}
+                />
               </>
             )}
           </section>

@@ -253,19 +253,96 @@ export type StarNode = {
   y: number;
   z: number;
   size: number;
-  urgency: "high" | "medium" | "low" | "none";
+  urgency: "high" | "medium" | "low" | "none" | "past";
   deadline: string | null;
   cluster: number;
+  past?: boolean;
   score: number | null;
   sector: string | null;
   kind: string;
   fresh?: boolean;
 };
 
+export type Galaxy = {
+  id: number;
+  label: string;
+  size: number;
+  x: number;
+  y: number;
+  z: number;
+  past?: number;
+  terms?: string[];
+  members?: string[];
+  past_members?: string[];
+  sectors?: string[];
+  avg_score?: number | null;
+  in_radar?: number;
+};
+
 export type ConstellationData = {
   nodes: StarNode[];
-  clusters: { id: number; label: string; size: number; x: number; y: number; z: number }[];
+  clusters: Galaxy[];
   personal: boolean;
+};
+
+export type BlindSpot = {
+  kind: "sector" | "country" | "opportunity_kind" | "exclude" | "keyword";
+  value: string;
+  label: string;
+  count: number;
+  samples: { id: string; title: string; issuer: string; deadline: string | null }[];
+};
+
+export type GalaxyWatch = {
+  id: string;
+  name: string;
+  examples: number;
+  example_ids: string[];
+  hits: number;
+  created_at: string | null;
+  last_checked_at: string | null;
+};
+
+export type RecurringCall = {
+  issuer: string;
+  title: string;
+  kind: string;
+  sector: string | null;
+  editions: { id: string; date: string; title: string }[];
+  cadence_days: number;
+  expected_at: string;
+  open_now: boolean;
+  score: number | null;
+  for_you: boolean;
+};
+
+export type CalendarData = {
+  personal: boolean;
+  history_days: number;
+  series: RecurringCall[];
+  recent_closed: { id: string; title: string; issuer: string; kind: string; deadline: string | null; score: number | null }[];
+};
+
+export type Partner = {
+  id: string;
+  name: string;
+  org_type: string;
+  pitch: string;
+  sectors: string[];
+  countries: string[];
+  skills: string[];
+  team_size: number | null;
+  fit: number | null;
+  brings: string[];
+  shared_sectors: string[];
+  shared_countries: string[];
+};
+
+export type PartnersData = {
+  me: { eligible: boolean; visible: boolean; pitch: string; name: string };
+  opportunity: { id: string; title: string } | null;
+  total: number;
+  items: Partner[];
 };
 
 export type RunStep = { t: string; level: "info" | "warning" | "error"; agent: string; message: string };

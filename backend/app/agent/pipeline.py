@@ -385,6 +385,10 @@ async def match_user(
             touched.append((match, opp))
             continue
         untouched_by_user = current.status == MatchStatus.new and current.feedback is None
+        if current.method == "galaxie" and not result.excluded:
+            # Arrivée par une galaxie suivie : on garde la mise en avant, seul le score des règles bouge.
+            current.rules_score = result.score
+            continue
         if (result.excluded or result.score < settings.match_min_score) and untouched_by_user:
             stale.append(current.id)
             continue
@@ -410,6 +414,70 @@ async def match_user(
                 break
     await session.commit()
     return len(touched), refined
+
+
+async def apply_watches(session: AsyncSession, logbook: RunLog) -> int:
+    """Galaxies suivies : les nouvelles offres qui ressemblent aux exemples entrent dans le radar, en tête."""
+    from app.agent.galaxies import watch_hits
+    from app.models import GalaxyWatch
+
+    watches = (await session.scalars(select(GalaxyWatch).order_by(GalaxyWatch.created_at))).all()
+    if not watches:
+        return 0
+    candidates = await _candidate_opportunities(session)
+    now = utcnow()
+    total = 0
+    for watch in watches:
+        since = watch.last_checked_at or watch.created_at
+        newcomers = [o for o in candidates if o.created_at >= since and o.id not in set(watch.example_ids)]
+        watch.last_checked_at = now
+        if not newcomers:
+            continue
+        user = await session.get(User, watch.user_id)
+        if user is None or user.profile is None or not user.is_active:
+            continue
+        examples = (
+            await session.scalars(select(Opportunity).where(Opportunity.id.in_(watch.example_ids)))
+        ).all()
+        hits = watch_hits(list(examples), newcomers)
+        if not hits:
+            continue
+        pdata = ProfileData.from_model(user.profile)
+        reason = f"Dans ta galaxie suivie « {watch.name} »"
+        floor = max(user.alert_min_score, get_settings().match_min_score)
+        for opp, _ in hits:
+            result = score_match(pdata, OpportunityData.from_model(opp))
+            if result.excluded:
+                continue
+            match = await session.scalar(
+                select(Match).where(Match.user_id == user.id, Match.opportunity_id == opp.id)
+            )
+            if match is None:
+                match = Match(
+                    user_id=user.id,
+                    opportunity_id=opp.id,
+                    rules_score=result.score,
+                    criteria=result.criteria,
+                    risks=result.risks,
+                    reasons=result.reasons,
+                    score=result.score,
+                )
+                session.add(match)
+            if reason not in (match.reasons or []):
+                match.reasons = [reason, *(match.reasons or [])]
+            match.score = max(match.score or 0, floor)
+            match.method = "galaxie"
+            watch.hits += 1
+            total += 1
+    await session.commit()
+    if total:
+        logbook.step(
+            f"{total} offre{'s' if total > 1 else ''} repérée{'s' if total > 1 else ''} dans les galaxies suivies.",
+            agent="Analyste",
+            watches=len(watches),
+            hits=total,
+        )
+    return total
 
 
 async def match_all(session: AsyncSession, logbook: RunLog, llm: LLMService) -> None:
@@ -738,6 +806,7 @@ async def run_daily(trigger: str = "schedule", llm: LLMService | None = None) ->
                 ("collecte", lambda: collect(session, logbook)),
                 ("analyse", lambda: analyse(session, logbook, llm)),
                 ("score", lambda: match_all(session, logbook, llm)),
+                ("galaxies", lambda: apply_watches(session, logbook)),
                 ("alertes", lambda: send_digests(session, logbook)),
             ):
                 try:

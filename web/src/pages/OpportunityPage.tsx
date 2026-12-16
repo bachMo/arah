@@ -12,6 +12,7 @@ import {
   ExternalLink,
   FileCheck2,
   FileText,
+  Handshake,
   HelpCircle,
   ListChecks,
   Link2,
@@ -406,6 +407,16 @@ export default function OpportunityPage() {
                   <a className="btn btn-ghost btn-block" href={o.url} target="_blank" rel="noreferrer noopener">
                     <ExternalLink /> {isJob ? t("Voir l'offre originale") : t("Voir l'avis original")}
                   </a>
+                )}
+                {user?.profile_kind === "organization" && user.has_profile && !isJob && !closed && (
+                  <ButtonLink
+                    to={`/constellation?vue=partenaires&offre=${o.id}`}
+                    variant="ghost"
+                    className="btn-block"
+                    icon={<Handshake />}
+                  >
+                    {t("Trouver un partenaire")}
+                  </ButtonLink>
                 )}
                 <Button variant="soft" block icon={<Link2 />} onClick={copyLink}>
                   {t("Copier le lien")}

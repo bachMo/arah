@@ -31,7 +31,7 @@ prévient par e-mail et aide à préparer la réponse. Il ne fait jamais rien d'
 | **Alertes et rappels** | Résumé quotidien ou hebdomadaire par e-mail, rappels J-7, J-3 et J-1. Module WhatsApp complet, activable d'un réglage. |
 | **Aide à la réponse** | Le Rédacteur lit l'avis (et le dossier PDF s'il est fourni) : matrice d'exigences, pièces à réunir, plan, lettre de soumission, ou lettre de motivation pour un poste. Brouillon modifiable, enregistré automatiquement, exportable. |
 | **Coffre de documents** | NINEA, RCCM, attestations… avec rappels avant expiration. |
-| **Constellation 3D** | Chaque offre est une étoile : proximité = ressemblance, taille = montant, couleur = urgence, profil au centre. Vue 2D sur mobile. |
+| **Constellation** | Une carte où les offres qui se ressemblent forment des galaxies, ton profil au centre. Elle sert à agir : voir ce que ton radar rate et le corriger en un clic, suivre une galaxie (les nouvelles offres qui lui ressemblent arrivent dans ton radar), trier une galaxie entière, construire son profil en choisissant des galaxies, anticiper les appels qui reviennent chaque année, et trouver des structures partenaires pour répondre à plusieurs. Mode immersif en 3D, vue 2D sur mobile. |
 | **Observatoire** | Tendances par secteur, émetteurs actifs, montants moyens, mots-clés émergents, et *ce qui te manque* pour répondre à plus d'offres. |
 | **Transparence** | Journal public de l'agent, compteur des coûts et des dons du mois, sources visibles. |
 | **Serveur MCP** | Les offres ouvertes accessibles depuis Claude, ChatGPT, Cursor ou VS Code : recherche, lecture d'une offre, dates limites proches, aperçu du marché. Public, gratuit, en lecture seule. |

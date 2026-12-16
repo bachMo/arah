@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { ArrowUpRight, BookOpen, Compass, Home, LocateFixed, Navigation, Orbit, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, BookOpen, Compass, Home, LocateFixed, Map as MapIcon, Navigation, Orbit, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { deadlineLabel } from "../../lib/format";
@@ -400,6 +400,9 @@ export function Universe({ data, sunName, onExit }: Props) {
                 </p>
               )}
               <div className="u-card-actions">
+                <Link to={`/constellation?galaxie=${selected.id.replace(/^g/, "")}`} className="u-btn u-btn-primary">
+                  <MapIcon size={15} /> {t("Suivre ou trier sur la carte")}
+                </Link>
                 <button type="button" className="u-btn" onClick={() => go("sun")}>
                   <Home size={15} /> {t("Retour au soleil")}
                 </button>

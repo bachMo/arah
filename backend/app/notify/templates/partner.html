@@ -1,0 +1,11 @@
+{% extends "_base.html" %}
+{% block preheader %}{{ _("{sender} aimerait répondre avec toi à une offre.", sender=sender) }}{% endblock %}
+{% block content %}
+<h1 style="margin:0 0 12px;font-size:24px;line-height:30px;">{{ _("Une structure veut s'associer avec toi") }}</h1>
+<p style="margin:0;font-size:15px;line-height:24px;color:#4A4236;">{{ _("{sender} t'a trouvé dans l'annuaire des partenaires d'Arah! et aimerait en parler.", sender=sender) }}</p>
+{% if opportunity_title %}<p style="margin:16px 0 0;font-size:15px;line-height:24px;color:#1F1712;">{{ _("À propos de l'offre :") }}<br><strong>{{ opportunity_title }}</strong></p>{% endif %}
+<p style="margin:16px 0 0;font-size:14px;line-height:22px;color:#4A4236;background:#F5F1E8;border-radius:10px;padding:12px 14px;white-space:pre-line;">{{ message }}</p>
+<p style="margin:16px 0 0;font-size:15px;line-height:24px;color:#4A4236;">{{ _("Pour lui répondre, réponds simplement à cet e-mail : ta réponse arrivera à {email}.", email=sender_email) }}</p>
+{% if opportunity_url %}{% with url=opportunity_url, label=_("Ouvrir l'annonce") %}{% include "_button.html" %}{% endwith %}{% endif %}
+<p style="margin:16px 0 0;font-size:13px;line-height:20px;color:#857A69;">{{ _("Tu reçois ce message parce que ta structure est visible dans l'annuaire des partenaires. Tu peux la masquer à tout moment depuis la Constellation.") }}</p>
+{% endblock %}

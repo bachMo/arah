@@ -93,6 +93,15 @@ _EN: dict[str, str] = {
     "Attestations de bonne exécution": "Certificates of completion",
     "Agrément / licence": "Licence / accreditation",
     "Autre document": "Other document",
+    # Annuaire des partenaires
+    "{sender} aimerait répondre avec toi à une offre.": "{sender} would like to bid with you on an opportunity.",
+    "Une structure veut s'associer avec toi": "An organisation wants to team up with you",
+    "{sender} t'a trouvé dans l'annuaire des partenaires d'Arah! et aimerait en parler.": "{sender} found you in the Arah! partner directory and would like to talk.",
+    "À propos de l'offre :": "About the opportunity:",
+    "Pour lui répondre, réponds simplement à cet e-mail : ta réponse arrivera à {email}.": "To reply, just answer this email: your reply will go to {email}.",
+    "Tu reçois ce message parce que ta structure est visible dans l'annuaire des partenaires. Tu peux la masquer à tout moment depuis la Constellation.": "You're receiving this because your organisation is listed in the partner directory. You can hide it at any time from the Constellation.",
+    "Proposition de partenariat · {sender}": "Partnership request · {sender}",
+    "Ouvrir l'annonce": "Open the notice",
 }
 
 _ES: dict[str, str] = {
@@ -163,6 +172,15 @@ _ES: dict[str, str] = {
     "Attestations de bonne exécution": "Certificados de buena ejecución",
     "Agrément / licence": "Homologación / licencia",
     "Autre document": "Otro documento",
+    # Annuaire des partenaires
+    "{sender} aimerait répondre avec toi à une offre.": "{sender} quiere presentarse contigo a una oportunidad.",
+    "Une structure veut s'associer avec toi": "Una organización quiere asociarse contigo",
+    "{sender} t'a trouvé dans l'annuaire des partenaires d'Arah! et aimerait en parler.": "{sender} te encontró en el directorio de socios de Arah! y quiere hablar contigo.",
+    "À propos de l'offre :": "Sobre la oportunidad:",
+    "Pour lui répondre, réponds simplement à cet e-mail : ta réponse arrivera à {email}.": "Para responder, contesta a este correo: tu respuesta llegará a {email}.",
+    "Tu reçois ce message parce que ta structure est visible dans l'annuaire des partenaires. Tu peux la masquer à tout moment depuis la Constellation.": "Recibes este mensaje porque tu organización aparece en el directorio de socios. Puedes ocultarla en cualquier momento desde la Constelación.",
+    "Proposition de partenariat · {sender}": "Propuesta de asociación · {sender}",
+    "Ouvrir l'annonce": "Abrir el anuncio",
 }
 
 _TABLES = {"en": _EN, "es": _ES}

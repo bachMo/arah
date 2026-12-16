@@ -49,6 +49,7 @@ async def send_email(
     *,
     unsubscribe_url: str | None = None,
     locale: str | None = None,
+    reply_to: str | None = None,
     **context: Any,
 ) -> bool:
     settings = get_settings()
@@ -59,8 +60,8 @@ async def send_email(
     message["To"] = to
     message["Subject"] = subject
     message["Message-ID"] = make_msgid(domain=address.split("@")[-1] or "arah.local")
-    if settings.email_reply_to:
-        message["Reply-To"] = settings.email_reply_to
+    if reply_to or settings.email_reply_to:
+        message["Reply-To"] = reply_to or settings.email_reply_to
     if unsubscribe_url:
         message["List-Unsubscribe"] = f"<{unsubscribe_url}>"
         message["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"

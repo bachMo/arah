@@ -179,26 +179,40 @@ async def similar(opportunity_id: uuid.UUID, session: AsyncSession = SessionDep)
 
 @router.get("/constellation")
 async def get_constellation(
-    user: User | None = Depends(current_user_optional), session: AsyncSession = SessionDep
+    past: bool = False,
+    user: User | None = Depends(current_user_optional),
+    session: AsyncSession = SessionDep,
 ) -> dict:
     now = utcnow()
-    opps = (
-        await session.scalars(
-            select(Opportunity)
-            .where(or_(Opportunity.deadline_at.is_(None), Opportunity.deadline_at >= now))
-            .order_by(Opportunity.created_at.desc())
-            .limit(400)
-        )
-    ).all()
+    opps = list(
+        (
+            await session.scalars(
+                select(Opportunity)
+                .where(or_(Opportunity.deadline_at.is_(None), Opportunity.deadline_at >= now))
+                .order_by(Opportunity.created_at.desc())
+                .limit(400)
+            )
+        ).all()
+    )
+    if past:
+        # Les offres clôturées depuis six mois : elles montrent ce qui revient dans chaque galaxie.
+        opps += (
+            await session.scalars(
+                select(Opportunity)
+                .where(Opportunity.deadline_at < now, Opportunity.deadline_at >= now - timedelta(days=180))
+                .order_by(Opportunity.deadline_at.desc())
+                .limit(200)
+            )
+        ).all()
     scores: dict[uuid.UUID, int] | None = None
     key = "public"
-    if user and user.profile:
+    if user and user.is_verified and user.profile:
         rows = await session.execute(
             select(Match.opportunity_id, Match.score).where(Match.user_id == user.id)
         )
         scores = {opp_id: score for opp_id, score in rows.all()}
         key = f"user:{user.id}:{len(scores)}:{sum(scores.values())}"
-    return constellation.build(list(opps), scores, cache_key=f"{key}:{len(opps)}")
+    return constellation.build(opps, scores, cache_key=f"{key}:{len(opps)}:{int(past)}")
 
 
 @router.get("/observatory")

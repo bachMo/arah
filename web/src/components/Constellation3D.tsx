@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { deadlineLabel } from "../lib/format";
@@ -10,7 +10,21 @@ export const URGENCY_COLORS: Record<StarNode["urgency"], string> = {
   medium: "#e9a400",
   low: "#1f8a5b",
   none: "#8c8273",
+  past: "#c9bfae",
 };
+
+/** Une couleur par galaxie, lisible sur fond clair comme sombre. */
+export const GALAXY_COLORS = ["#ff4f1f", "#2457c5", "#1f8a5b", "#b5179e", "#e9a400", "#0f8b8d", "#7b4dff", "#c2410c"];
+
+/** Couleur de l'encre du thème en cours : le profil et les anneaux restent lisibles en clair comme en sombre. */
+function inkColor(): string {
+  const value = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
+  return value || "#15130f";
+}
+
+export function galaxyColor(id: number): string {
+  return GALAXY_COLORS[((id % GALAXY_COLORS.length) + GALAXY_COLORS.length) % GALAXY_COLORS.length];
+}
 
 const VERTEX = /* glsl */ `
   attribute float aSize;
@@ -46,20 +60,48 @@ const FRAGMENT = /* glsl */ `
   }
 `;
 
+/** Commandes de la carte, pour les boutons posés par-dessus (zoom, recentrer, rotation). */
+export type MapCommands = {
+  zoom: (factor: number) => void;
+  reset: () => void;
+  setRotate: (on: boolean) => void;
+};
+
 type Props = {
+  commands?: MutableRefObject<MapCommands | null>;
   data: ConstellationData;
   onSelect: (node: StarNode) => void;
   dimmed?: (node: StarNode) => boolean;
   autoRotate?: boolean;
+  colorOf?: (node: StarNode) => string;
+  onSelectCluster?: (id: number) => void;
+  activeCluster?: number | null;
 };
 
-export function Constellation3D({ data, onSelect, dimmed, autoRotate = true }: Props) {
+export function Constellation3D({
+  data,
+  onSelect,
+  dimmed,
+  autoRotate = true,
+  colorOf,
+  onSelectCluster,
+  activeCluster = null,
+  commands,
+}: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
   const alphaRef = useRef<THREE.BufferAttribute | null>(null);
   const [hover, setHover] = useState<{ node: StarNode; x: number; y: number } | null>(null);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
+  const onClusterRef = useRef(onSelectCluster);
+  onClusterRef.current = onSelectCluster;
+  const colorsRef = useRef<THREE.BufferAttribute | null>(null);
+  const focusRef = useRef<{ target: THREE.Vector3; active: number | null; labels: Map<number, HTMLElement> }>({
+    target: new THREE.Vector3(),
+    active: null,
+    labels: new Map(),
+  });
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -73,7 +115,9 @@ export function Constellation3D({ data, onSelect, dimmed, autoRotate = true }: P
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
-    camera.position.set(0, 3.2, data.personal ? 15.5 : 16);
+    // Un peu de recul au départ : toutes les galaxies et leurs étiquettes tiennent dans le cadre.
+    const home = new THREE.Vector3(0, 3.6, data.personal ? 18.5 : 19);
+    camera.position.copy(home);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -83,6 +127,29 @@ export function Constellation3D({ data, onSelect, dimmed, autoRotate = true }: P
     controls.minDistance = 5;
     controls.maxDistance = 40;
     controls.enablePan = false;
+    let restRotate = autoRotate;
+    // Mouvements demandés par les boutons : la caméra y glisse en douceur au lieu de sauter.
+    let glideTo: THREE.Vector3 | null = null;
+    if (commands) {
+      commands.current = {
+        zoom: (factor) => {
+          const offset = camera.position.clone().sub(controls.target);
+          const length = THREE.MathUtils.clamp(offset.length() * factor, controls.minDistance, controls.maxDistance);
+          glideTo = controls.target.clone().add(offset.setLength(length));
+        },
+        reset: () => {
+          focusRef.current.target.set(0, 0, 0);
+          glideTo = home.clone();
+        },
+        setRotate: (on) => {
+          restRotate = on;
+        },
+      };
+    }
+    // Dès que la personne manipule la carte elle-même, on arrête le glissement en cours.
+    controls.addEventListener("start", () => {
+      glideTo = null;
+    });
 
     const count = data.nodes.length;
     const positions = new Float32Array(count * 3);
@@ -94,11 +161,13 @@ export function Constellation3D({ data, onSelect, dimmed, autoRotate = true }: P
       positions.set([n.x, n.y, n.z], i * 3);
       color.set(URGENCY_COLORS[n.urgency]).convertLinearToSRGB();
       colors.set([color.r, color.g, color.b], i * 3);
-      sizes[i] = 9 + n.size * 18 + (n.score != null && n.score >= 70 ? 6 : 0);
+      sizes[i] = (n.past ? 7 : 9) + n.size * (n.past ? 10 : 18) + (n.score != null && n.score >= 70 ? 6 : 0);
     });
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute("aColor", new THREE.BufferAttribute(colors, 3));
+    const colorAttr = new THREE.BufferAttribute(colors, 3);
+    geometry.setAttribute("aColor", colorAttr);
+    colorsRef.current = colorAttr;
     geometry.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
     const alphaAttr = new THREE.BufferAttribute(alphas, 1);
     geometry.setAttribute("aAlpha", alphaAttr);
@@ -137,7 +206,7 @@ export function Constellation3D({ data, onSelect, dimmed, autoRotate = true }: P
       const ring = new THREE.LineLoop(
         ringGeo,
         new THREE.LineBasicMaterial({
-          color: i === 0 ? 0xff4f1f : 0x15130f,
+          color: i === 0 ? 0xff4f1f : inkColor(),
           transparent: true,
           opacity: i === 0 ? 0.3 : 0.08,
         }),
@@ -148,8 +217,18 @@ export function Constellation3D({ data, onSelect, dimmed, autoRotate = true }: P
     scene.add(rings);
 
     // Le profil au centre
-    const me = new THREE.Mesh(new THREE.SphereGeometry(0.32, 32, 32), new THREE.MeshBasicMaterial({ color: 0x15130f }));
+    const meMaterial = new THREE.MeshBasicMaterial({ color: inkColor() });
+    const me = new THREE.Mesh(new THREE.SphereGeometry(0.32, 32, 32), meMaterial);
     scene.add(me);
+    // Changement de thème pendant la visite : on repeint le profil et les anneaux.
+    const themeWatcher = new MutationObserver(() => {
+      const ink = inkColor();
+      meMaterial.color.set(ink);
+      rings.children.forEach((ring, i) => {
+        if (i > 0) ((ring as THREE.LineLoop).material as THREE.LineBasicMaterial).color.set(ink);
+      });
+    });
+    themeWatcher.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
     const pulse = new THREE.Mesh(
       new THREE.RingGeometry(0.45, 0.55, 48),
       new THREE.MeshBasicMaterial({ color: 0xff4f1f, transparent: true, side: THREE.DoubleSide }),
@@ -158,11 +237,19 @@ export function Constellation3D({ data, onSelect, dimmed, autoRotate = true }: P
 
     // Étiquettes des groupes (HTML projeté)
     labelLayer.innerHTML = "";
+    focusRef.current.labels.clear();
     const labelEls = data.clusters.map((c) => {
-      const el = document.createElement("div");
+      const el = document.createElement(onClusterRef.current ? "button" : "div");
       el.className = "cluster-label";
       el.textContent = t(c.label);
+      el.style.setProperty("--galaxy", galaxyColor(c.id));
+      if (onClusterRef.current) {
+        (el as HTMLButtonElement).type = "button";
+        el.tabIndex = -1;
+        el.addEventListener("click", () => onClusterRef.current?.(c.id));
+      }
       labelLayer.appendChild(el);
+      focusRef.current.labels.set(c.id, el);
       return { el, pos: new THREE.Vector3(c.x * 1.08, c.y * 1.08 + 0.9, c.z * 1.08) };
     });
     const meLabel = document.createElement("div");
@@ -219,6 +306,14 @@ export function Constellation3D({ data, onSelect, dimmed, autoRotate = true }: P
       frame = requestAnimationFrame(animate);
       const item = clock.getElapsedTime();
       material.uniforms.uTime.value = item;
+      // Galaxie choisie : la caméra glisse doucement vers elle et arrête de tourner.
+      const focus = focusRef.current;
+      controls.autoRotate = restRotate && focus.active === null;
+      controls.target.lerp(focus.target, 0.06);
+      if (glideTo) {
+        camera.position.lerp(glideTo, 0.12);
+        if (camera.position.distanceTo(glideTo) < 0.05) glideTo = null;
+      }
       controls.update();
       pulse.lookAt(camera.position);
       const s = 1 + ((item * 0.8) % 1) * 2.2;
@@ -254,6 +349,7 @@ export function Constellation3D({ data, onSelect, dimmed, autoRotate = true }: P
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      themeWatcher.disconnect();
       renderer.domElement.removeEventListener("pointermove", onMove);
       renderer.domElement.removeEventListener("pointerleave", onLeave);
       renderer.domElement.removeEventListener("pointerdown", onDown);
@@ -270,13 +366,34 @@ export function Constellation3D({ data, onSelect, dimmed, autoRotate = true }: P
       mount.removeChild(renderer.domElement);
       labelLayer.innerHTML = "";
       alphaRef.current = null;
+      colorsRef.current = null;
+      if (commands) commands.current = null;
     };
-  }, [data, autoRotate]);
+  }, [data, autoRotate, commands]);
+
+  useEffect(() => {
+    const attr = colorsRef.current;
+    if (!attr) return;
+    const color = new THREE.Color();
+    data.nodes.forEach((n, i) => {
+      color.set(n.past ? URGENCY_COLORS.past : colorOf ? colorOf(n) : URGENCY_COLORS[n.urgency]).convertLinearToSRGB();
+      attr.setXYZ(i, color.r, color.g, color.b);
+    });
+    attr.needsUpdate = true;
+  }, [data, colorOf]);
+
+  useEffect(() => {
+    const focus = focusRef.current;
+    const cluster = data.clusters.find((c) => c.id === activeCluster);
+    focus.active = cluster ? cluster.id : null;
+    focus.target.set(cluster ? cluster.x * 0.6 : 0, cluster ? cluster.y * 0.6 : 0, cluster ? cluster.z * 0.6 : 0);
+    focus.labels.forEach((el, id) => el.classList.toggle("is-active", id === focus.active));
+  }, [data, activeCluster]);
 
   useEffect(() => {
     const attr = alphaRef.current;
     if (!attr) return;
-    data.nodes.forEach((n, i) => attr.setX(i, dimmed?.(n) ? 0.12 : 1));
+    data.nodes.forEach((n, i) => attr.setX(i, dimmed?.(n) ? 0.12 : n.past ? 0.55 : 1));
     attr.needsUpdate = true;
   }, [data, dimmed]);
 
@@ -287,7 +404,7 @@ export function Constellation3D({ data, onSelect, dimmed, autoRotate = true }: P
       {hover && (
         <div className="star-tooltip" style={{ left: hover.x, top: hover.y }}>
           <span className="star-tooltip-meta" style={{ color: URGENCY_COLORS[hover.node.urgency] }}>
-            ● {deadlineLabel(hover.node.deadline).label}
+            ● {hover.node.past ? t("Clôturée") : deadlineLabel(hover.node.deadline).label}
             {hover.node.score != null && <> · {hover.node.score}/100</>}
           </span>
           <strong>{hover.node.title}</strong>

@@ -157,6 +157,9 @@ class Profile(Base):
     contract_types: Mapped[list[str]] = _str_array()
     experience_level: Mapped[str | None] = mapped_column(String(20))
     remote_ok: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # Annuaire des partenaires : la structure accepte d'être proposée aux autres pour répondre à plusieurs.
+    partner_visible: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    partner_pitch: Mapped[str] = mapped_column(String(400), default="", server_default="")
     updated_at: Mapped[datetime] = _updated()
 
     user: Mapped[User] = relationship(back_populates="profile")
@@ -274,6 +277,37 @@ class Match(Base):
     updated_at: Mapped[datetime] = _updated()
 
     opportunity: Mapped[Opportunity] = relationship(lazy="joined")
+
+
+class GalaxyWatch(Base):
+    """Galaxie suivie : les nouvelles offres qui ressemblent à ces exemples arrivent dans le radar."""
+
+    __tablename__ = "galaxy_watches"
+
+    id: Mapped[uuid.UUID] = _pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(160))
+    example_ids: Mapped[list[uuid.UUID]] = mapped_column(
+        ARRAY(UUID(as_uuid=True)), default=list, nullable=False
+    )
+    hits: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created()
+
+
+class PartnerContact(Base):
+    """Demande de mise en relation entre deux structures (trace et limite d'envoi)."""
+
+    __tablename__ = "partner_contacts"
+
+    id: Mapped[uuid.UUID] = _pk()
+    sender_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    recipient_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    opportunity_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("opportunities.id", ondelete="SET NULL")
+    )
+    message: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = _created()
 
 
 class Preparation(Base):

@@ -17,6 +17,7 @@ from app.api import (
     admin,
     admin_users,
     auth,
+    galaxies,
     jobs,
     mcp,
     opportunities,
@@ -174,6 +175,7 @@ def create_app() -> FastAPI:
         admin_users,
         jobs,
         mcp,
+        galaxies,
     ):
         app.include_router(module.router, prefix="/api")
     return app

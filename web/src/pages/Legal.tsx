@@ -100,6 +100,12 @@ export default function Legal({ page }: { page: PageKey }) {
                 "Le journal de l'agent et le compteur des coûts et des dons sont publics, mais ne contiennent aucune donnée personnelle. Ton nom n'apparaît parmi les donateurs que si tu l'as choisi.",
               )}
             </p>
+            <h2>{t("L'annuaire des partenaires")}</h2>
+            <p>
+              {t(
+                "Si ta structure choisit d'y apparaître, les autres membres connectés voient son nom, ses secteurs, ses pays, ses compétences, sa taille et sa présentation. Jamais ton adresse e-mail : elle n'est transmise que lorsque tu envoies toi-même une demande, pour qu'on puisse te répondre. Tu peux t'en retirer à tout moment depuis la Constellation.",
+              )}
+            </p>
             <h2>{t("Tes droits")}</h2>
             <p>
               {t(

@@ -30,7 +30,7 @@ from app.core.security import (
     read_action_token,
     verify_password,
 )
-from app.models import Match, Preparation, User, VaultDocument
+from app.models import GalaxyWatch, Match, PartnerContact, Preparation, User, VaultDocument
 from app.notify.email import send_email
 from app.schemas import (
     ChangePasswordIn,
@@ -239,6 +239,10 @@ async def export_data(user: User = Depends(current_user), session: AsyncSession 
     matches = (await session.scalars(select(Match).where(Match.user_id == user.id))).all()
     preps = (await session.scalars(select(Preparation).where(Preparation.user_id == user.id))).all()
     docs = (await session.scalars(select(VaultDocument).where(VaultDocument.user_id == user.id))).all()
+    watches = (await session.scalars(select(GalaxyWatch).where(GalaxyWatch.user_id == user.id))).all()
+    contacts = (
+        await session.scalars(select(PartnerContact).where(PartnerContact.sender_id == user.id))
+    ).all()
     return {
         "compte": user_out(user).model_dump(mode="json"),
         "profil": ProfileOut.model_validate(user.profile).model_dump(mode="json") if user.profile else None,
@@ -264,6 +268,23 @@ async def export_data(user: User = Depends(current_user), session: AsyncSession 
                 "expire_le": d.expires_on.isoformat() if d.expires_on else None,
             }
             for d in docs
+        ],
+        "galaxies_suivies": [
+            {"nom": w.name, "exemples": [str(i) for i in w.example_ids], "offres_reperees": w.hits}
+            for w in watches
+        ],
+        "annuaire_partenaires": {
+            "visible": bool(user.profile and user.profile.partner_visible),
+            "presentation": user.profile.partner_pitch if user.profile else "",
+        },
+        "demandes_de_partenariat_envoyees": [
+            {
+                "destinataire": str(c.recipient_id),
+                "offre": str(c.opportunity_id) if c.opportunity_id else None,
+                "message": c.message,
+                "le": c.created_at.isoformat() if c.created_at else None,
+            }
+            for c in contacts
         ],
     }
 

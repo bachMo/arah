@@ -64,6 +64,8 @@ def _urgency(opp: Opportunity) -> str:
     if opp.deadline_at is None:
         return "none"
     days = (opp.deadline_at - utcnow()).days
+    if days < 0:
+        return "past"
     return "high" if days <= 7 else "medium" if days <= 21 else "low"
 
 
@@ -83,6 +85,9 @@ def build(
         for o in opportunities
     ]
     matrix, vocab = _tfidf(docs)
+    from app.agent.galaxies import surface_forms
+
+    forms = surface_forms([f"{o.title} {o.summary}" for o in opportunities])
     centered = matrix - matrix.mean(0)
     u, s, _ = np.linalg.svd(centered, full_matrices=False)
     dims = min(8, u.shape[1])
@@ -115,7 +120,27 @@ def build(
             term = vocab[int(np.argmax(weights))] if len(vocab) else ""
             name = f"{name} · {term}" if term else f"{name} ({cid + 1})"
         used_labels.add(name)
-        clusters.append({"id": cid, "label": name, "size": len(members)})
+        weights = matrix[members].mean(0)
+        terms = [
+            forms.get(vocab[int(j)], vocab[int(j)]) for j in np.argsort(-weights)[:5] if weights[int(j)] > 0
+        ]
+        open_members = [i for i in members if _urgency(opportunities[i]) != "past"]
+        member_scores = [scores.get(opportunities[i].id) for i in open_members] if scores is not None else []
+        known = [v for v in member_scores if v is not None]
+        clusters.append(
+            {
+                "id": cid,
+                "label": name,
+                "size": len(open_members),
+                "past": len(members) - len(open_members),
+                "terms": terms,
+                "members": [str(opportunities[i].id) for i in open_members],
+                "past_members": [str(opportunities[i].id) for i in members if i not in open_members],
+                "sectors": [s for s, _ in sector_counts.most_common(3)],
+                "avg_score": round(sum(known) / len(known)) if known else None,
+                "in_radar": sum(1 for v in known if v >= 50),
+            }
+        )
 
     nodes: list[dict[str, Any]] = []
     for i, opp in enumerate(opportunities):
@@ -144,11 +169,14 @@ def build(
                 "sector": (opp.sectors or [None])[0],
                 "kind": opp.kind.value,
                 "fresh": (utcnow() - (opp.published_at or opp.created_at)).days < 3,
+                "past": _urgency(opp) == "past",
             }
         )
 
     for cluster in clusters:
-        members = [n for n in nodes if n["cluster"] == cluster["id"]]
+        members = [n for n in nodes if n["cluster"] == cluster["id"] and not n["past"]] or [
+            n for n in nodes if n["cluster"] == cluster["id"]
+        ]
         cluster["x"] = round(sum(n["x"] for n in members) / len(members), 3)
         cluster["y"] = round(sum(n["y"] for n in members) / len(members), 3)
         cluster["z"] = round(sum(n["z"] for n in members) / len(members), 3)

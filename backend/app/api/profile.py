@@ -1,16 +1,21 @@
 from __future__ import annotations
 
+import uuid
+from typing import Literal
+
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile, status
-from sqlalchemy import delete
+from pydantic import BaseModel, Field
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agent.pipeline import first_match_for_user
+from app.agent.galaxies import profile_from_examples
+from app.agent.pipeline import _candidate_opportunities, first_match_for_user
 from app.agent.profile_extract import ProfileSuggestion, suggest_profile
 from app.api.deps import SessionDep, verified_user
 from app.core.documents import UnreadableDocument, document_text
 from app.core.ratelimit import llm_limit
 from app.llm.service import BudgetExceeded, get_llm
-from app.models import AlertFrequency, Match, MatchStatus, Profile, User
+from app.models import AlertFrequency, Match, MatchStatus, Opportunity, Profile, User
 from app.schemas import DescribeIn, ProfileIn, ProfileOut
 
 router = APIRouter(prefix="/profile", tags=["profil"])
@@ -66,6 +71,27 @@ async def suggest(
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc)) from exc
     await session.commit()
     return suggestion
+
+
+class FromGalaxiesIn(BaseModel):
+    opportunity_ids: list[uuid.UUID] = Field(min_length=3, max_length=600)
+    profile_kind: Literal["organization", "candidate"] = "organization"
+
+
+@router.post("/from-galaxies", response_model=ProfileSuggestion)
+async def from_galaxies(
+    payload: FromGalaxiesIn, user: User = Depends(verified_user), session: AsyncSession = SessionDep
+) -> ProfileSuggestion:
+    """Premier profil construit à partir des galaxies choisies sur la carte, pour qui ne sait pas se décrire."""
+    chosen = list(
+        (await session.scalars(select(Opportunity).where(Opportunity.id.in_(payload.opportunity_ids)))).all()
+    )
+    if len(chosen) < 3:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Choisis au moins une galaxie un peu fournie."
+        )
+    corpus = await _candidate_opportunities(session, limit=900)
+    return ProfileSuggestion(**profile_from_examples(chosen, corpus, payload.profile_kind)).sanitized()
 
 
 MAX_CV_BYTES = 5 * 1024 * 1024

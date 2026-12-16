@@ -353,6 +353,17 @@ p {
   box-shadow: var(--shadow-s);
 }
 
+/* Libellé long (ex. « Ajouter « Gouvernance & société civile » à mes secteurs ») : il passe à la ligne dans le bouton. */
+.btn.btn-wrap {
+  height: auto;
+  min-height: 46px;
+  padding: 11px 20px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
 .btn:hover {
   transform: translateY(-1px);
   box-shadow: var(--shadow);

@@ -1,7 +1,7 @@
-import { CalendarRange, Compass, Handshake, Map as MapIcon } from "lucide-react";
+import { ArrowRight, CalendarRange, Compass, Handshake, Map as MapIcon, Rocket } from "lucide-react";
 import clsx from "clsx";
 import { useState, type ReactNode } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useDocumentTitle } from "../lib/hooks";
 import { t } from "../i18n";
 import { CalendarView } from "./constellation/CalendarView";
@@ -44,6 +44,17 @@ export default function ConstellationPage() {
           <h1>
             {map.data?.personal ? t("Ta carte") : t("La carte")} <span className="serif">{t("des opportunités")}</span>
           </h1>
+          {/* L'entrée dans l'univers 3D est l'expérience phare : visible dès l'arrivée, sur toutes les vues. */}
+          <Link to="/constellation/univers" className="cst-enter">
+            <span className="cst-enter-icon" aria-hidden>
+              <Rocket />
+            </span>
+            <span className="cst-enter-text">
+              <strong>{t("Entrer dans l'univers")}</strong>
+              <span>{t("Explore les offres en 3D")}</span>
+            </span>
+            <ArrowRight className="cst-enter-arrow" aria-hidden />
+          </Link>
         </div>
         <nav className="cst-tabs" role="tablist" aria-label={t("Vues de la constellation")}>
           {VIEWS.map((v) => (

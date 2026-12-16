@@ -4584,16 +4584,17 @@
 }
 
 .galaxy-card-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  display: block;
   font-weight: 650;
   font-size: 15px;
 }
 
 .galaxy-watched {
+  display: inline-block;
   width: 14px;
   height: 14px;
+  margin-left: 5px;
+  vertical-align: -2px;
   color: var(--signal);
 }
 
@@ -5158,7 +5159,7 @@
 
 .memory-note {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   align-self: flex-start;
   padding: 8px 14px;
@@ -5168,8 +5169,10 @@
 }
 
 .memory-note svg {
+  flex: none;
   width: 16px;
   height: 16px;
+  margin-top: 2px;
 }
 
 .month {
@@ -5804,10 +5807,13 @@
   }
 }
 
-@media (min-width: 901px) and (max-width: 1279px) {
+@media (min-width: 901px) and (max-width: 1359px) {
   .cst.is-immersive .cst-stage-hint {
     display: none;
   }
+}
+
+@media (min-width: 901px) and (max-width: 1279px) {
 
   /* Titre et onglets restent sur une ligne au-dessus de la scène. */
   .cst.is-immersive .cst-head {
@@ -5876,4 +5882,162 @@
   width: 16px;
   height: 16px;
   color: var(--signal);
+}
+
+/* Entrée dans l'univers 3D : l'appel principal de la page, visible dès l'arrivée. */
+.cst-enter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 8px 18px 8px 8px;
+  border-radius: 999px;
+  background: linear-gradient(120deg, #1b1530, #2a1d3f 55%, #3b1f2a);
+  color: #fff7ea;
+  text-decoration: none;
+  box-shadow:
+    0 10px 30px rgba(255, 79, 31, 0.28),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  transition:
+    transform 0.2s var(--ease),
+    box-shadow 0.2s var(--ease);
+  isolation: isolate;
+}
+
+/* Halo qui respire autour du bouton */
+.cst-enter::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff4f1f, #ffc93c, #7b4dff, #2457c5, #ff4f1f);
+  background-size: 300% 100%;
+  filter: blur(9px);
+  opacity: 0.55;
+  animation: cstEnterGlow 7s ease-in-out infinite;
+}
+
+.cst-enter:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 16px 40px rgba(255, 79, 31, 0.38),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.cst-enter:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 4px;
+}
+
+.cst-enter-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 35%, #ffe2a8, #ff9a3c 55%, #ff4f1f);
+  color: #1b1530;
+  box-shadow: 0 0 18px rgba(255, 170, 60, 0.7);
+}
+
+.cst-enter-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.cst-enter-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.cst-enter-text strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.cst-enter-text span {
+  font-size: 12.5px;
+  color: rgba(255, 247, 234, 0.7);
+}
+
+.cst-enter-arrow {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-left: 4px;
+  transition: transform 0.2s var(--ease);
+}
+
+.cst-enter:hover .cst-enter-arrow {
+  transform: translateX(3px);
+}
+
+@keyframes cstEnterGlow {
+  0%,
+  100% {
+    background-position: 0% 50%;
+    opacity: 0.45;
+  }
+  50% {
+    background-position: 100% 50%;
+    opacity: 0.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cst-enter::before {
+    animation: none;
+  }
+}
+
+@media (min-width: 901px) {
+  .cst.is-immersive .cst-side,
+  .cst.is-immersive .cst-list-pill,
+  .cst.is-immersive .star-card {
+    top: 196px;
+  }
+}
+
+@media (max-width: 560px) {
+  .cst-enter {
+    display: flex;
+    width: 100%;
+  }
+
+  .cst-enter-arrow {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .visibility-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    column-gap: 12px;
+  }
+
+  .visibility-row > div {
+    display: contents;
+  }
+
+  .visibility-row > div > p {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: 2px;
+  }
+
+  .visibility-row > div > strong {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .memory-note {
+    border-radius: var(--radius);
+  }
 }

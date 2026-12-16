@@ -15,7 +15,6 @@ import {
   Pause,
   Play,
   Plus,
-  Rocket,
   Search,
   Star,
   ThumbsDown,
@@ -450,9 +449,6 @@ export function MapView({
             </button>
           </div>
         )}
-        <ButtonLink to="/constellation/univers" variant="signal" size="sm" icon={<Rocket />} className="cst-immersive">
-          {t("Entrer dans l'univers")}
-        </ButtonLink>
       </div>
       <div className="cst-stage-hint tiny">
         {data.personal

@@ -25,7 +25,7 @@ function wording(spot: BlindSpot): { title: string; why: string; action: string 
       return {
         title: t("{n} offres en {label} ressemblent à ton travail", { n: spot.count, label }),
         why: t("Ton profil ne suit pas ce secteur : elles restent loin dans ton radar."),
-        action: t("Ajouter « {label} » à mes secteurs", { label }),
+        action: t("Ajouter « {label} » à mes secteurs", { label }),
       };
     case "country":
       return {
@@ -35,21 +35,21 @@ function wording(spot: BlindSpot): { title: string; why: string; action: string 
       };
     case "opportunity_kind":
       return {
-        title: t("{n} offres de type « {label} » te correspondent", { n: spot.count, label }),
+        title: t("{n} offres de type « {label} » te correspondent", { n: spot.count, label }),
         why: t("Tu ne suis pas ce type d'offre pour l'instant."),
         action: t("Recevoir aussi : {label}", { label }),
       };
     case "exclude":
       return {
-        title: t("{n} offres écartées par ton mot exclu « {label} »", { n: spot.count, label }),
+        title: t("{n} offres écartées par ton mot exclu « {label} »", { n: spot.count, label }),
         why: t("Elles ressemblent pourtant à ce que tu fais. Ce mot écarte peut-être trop de choses."),
-        action: t("Ne plus exclure « {label} »", { label }),
+        action: t("Ne plus exclure « {label} »", { label }),
       };
     default:
       return {
-        title: t("{n} offres parlent de « {label} »", { n: spot.count, label }),
+        title: t("{n} offres parlent de « {label} »", { n: spot.count, label }),
         why: t("Ce mot revient dans des offres proches de ton travail, mais pas dans ton profil."),
-        action: t("Ajouter le mot-clé « {label} »", { label }),
+        action: t("Ajouter le mot-clé « {label} »", { label }),
       };
   }
 }
@@ -98,7 +98,7 @@ function SpotCard({ spot }: { spot: BlindSpot }) {
           <Check aria-hidden /> {t("C'est fait : ton radar se recalcule.")}
         </p>
       ) : (
-        <Button variant="soft" block loading={apply.isPending} onClick={() => apply.mutate()}>
+        <Button variant="soft" block className="btn-wrap spot-action" loading={apply.isPending} onClick={() => apply.mutate()}>
           {text.action}
         </Button>
       )}

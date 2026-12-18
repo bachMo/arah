@@ -3033,7 +3033,7 @@
 }
 
 .fund-list .fund-work {
-  border-color: var(--signal-soft, var(--line));
+  border-color: var(--signal-soft);
   background: color-mix(in srgb, var(--signal-2) 6%, var(--card));
 }
 
@@ -3087,7 +3087,7 @@
 }
 
 .history-bars span {
-  width: 40%;
+  width: 30%;
   max-width: 16px;
   min-height: 2px;
   border-radius: 5px 5px 2px 2px;
@@ -3107,6 +3107,10 @@
 
 .bar-don {
   background: var(--leaf);
+}
+
+.bar-work {
+  background: var(--signal-2);
 }
 
 .history-label {
@@ -6047,33 +6051,44 @@
   }
 }
 
-/* Dons : répartition coûts / travail */
-.meter-split {
+/* Dons : coûts du mois puis travail sur Arah! */
+.split-block {
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 
-.meter-split span {
-  border-radius: 0;
+.split-block .cost-lines {
+  margin-top: 2px;
 }
 
-.meter-split span:first-child {
-  border-radius: 99px 0 0 99px;
+.split-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 700;
+  font-size: 16px;
 }
 
-.meter-split span.work {
-  background: linear-gradient(90deg, var(--signal-2), var(--signal));
+.split-head strong {
+  font-size: 18px;
+  letter-spacing: -0.02em;
 }
 
-.meter-split span:last-child {
-  border-radius: 0 99px 99px 0;
+.split-work .split-head strong {
+  color: var(--signal-ink);
 }
 
 .legend-inline i.work {
   background: var(--signal-2);
 }
 
-.cost-lines li.subtotal {
-  font-weight: 600;
+.meter-card .legend-inline {
+  flex-wrap: wrap;
+  row-gap: 6px;
 }
 
 .don-flow ol {
@@ -6110,13 +6125,4 @@
 
 .don-flow li strong {
   font-size: 15px;
-}
-
-.meter-card .legend-inline {
-  flex-wrap: wrap;
-  row-gap: 6px;
-}
-
-.meter-card .legend-inline span {
-  white-space: nowrap;
 }

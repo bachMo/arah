@@ -17,8 +17,16 @@ const xof = (v: number) =>
     number: formatNumber(v),
   });
 
+/** Libellés lisibles des opérations qui font appel à l'IA. */
+const AI_PURPOSES: Record<string, string> = {
+  enrich: "Analyse des offres",
+  match: "Recommandations personnalisées",
+  write: "Brouillons de réponse",
+  profile: "Lecture des profils et CV",
+};
+
 function History({ data }: { data: Transparency["history"] }) {
-  const max = Math.max(1, ...data.flatMap((m) => [m.costs_xof, m.donations_xof]));
+  const max = Math.max(1, ...data.flatMap((m) => [m.costs_xof, m.donations_xof, m.work_xof ?? 0]));
   return (
     <div className="history-chart" role="img" aria-label={t("Coûts et dons des six derniers mois")}>
       {data.map((m) => (
@@ -37,6 +45,11 @@ function History({ data }: { data: Transparency["history"] }) {
               title={t("Dons : {xof}", {
                 xof: xof(m.donations_xof),
               })}
+            />
+            <span
+              className="bar-work"
+              style={{ height: `${((m.work_xof ?? 0) / max) * 100}%` }}
+              title={t("Travail rémunéré : {xof}", { xof: xof(m.work_xof ?? 0) })}
             />
           </div>
           <span className="history-label">{monthLabel(m.month)}</span>
@@ -93,15 +106,12 @@ export default function Support() {
   });
 
   const month = query.data?.month;
-  const workGoal = month?.work_goal_xof ?? config?.donations.work_goal_xof ?? 0;
   const costs = month?.costs_xof ?? 0;
   const donations = month?.donations_xof ?? 0;
-  // Les dons couvrent d'abord les coûts du mois ; le reste rémunère le travail sur Arah!.
-  const goal = workGoal > 0 ? costs + workGoal : Math.max(costs, config?.donations.monthly_goal_xof ?? 0);
-  const toCosts = Math.min(donations, costs);
-  const toWork = month?.work_xof ?? Math.max(0, donations - costs);
-  const costPct = goal ? Math.min(100, (toCosts / goal) * 100) : 0;
-  const workPct = goal ? Math.min(100 - costPct, (toWork / goal) * 100) : 0;
+  // Les dons couvrent d'abord les coûts du mois ; ce qui reste rémunère le travail sur Arah!.
+  const work = month?.work_xof ?? Math.max(0, donations - costs);
+  const coverage = costs > 0 ? Math.min(100, Math.round((donations / costs) * 100)) : donations > 0 ? 100 : 0;
+  const aiLines = month?.llm_lines ?? [];
   const finalAmount = Number(custom) || 0;
   const paydunya = config?.donations.paydunya;
   // En mode démonstration, le paiement PayDunya n'est proposé qu'aux administrateurs, pour tester.
@@ -192,56 +202,72 @@ export default function Support() {
             {month ? (
               <>
                 <div className="meter-big">
-                  <strong className="tnum">{xof(month.donations_xof)}</strong>
-                  <span className="muted">
-                    {t("reçus sur {xof}", {
-                      xof: xof(goal),
-                    })}
-                  </span>
+                  <strong className="tnum">{xof(donations)}</strong>
+                  <span className="muted">{t("reçus ce mois-ci")}</span>
                 </div>
-                <div
-                  className="meter-bar meter-bar-lg meter-split"
-                  role="progressbar"
-                  aria-label={t("Dons reçus ce mois-ci")}
-                  aria-valuenow={Math.round(costPct + workPct)}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                >
-                  <span style={{ width: `${costPct}%` }} />
-                  <span className="work" style={{ width: `${workPct}%` }} />
-                </div>
-                <div className="legend-inline">
-                  <span>
-                    <i className="don" /> {t("coûts couverts : {xof}", { xof: xof(toCosts) })}
-                  </span>
-                  <span>
-                    <i className="work" /> {t("travail rémunéré : {xof}", { xof: xof(toWork) })}
-                  </span>
-                </div>
+
+                <section className="split-block">
+                  <div className="split-head">
+                    <span>{t("Coûts du mois")}</span>
+                    <strong className="tnum">{xof(costs)}</strong>
+                  </div>
+                  <div
+                    className="meter-bar"
+                    role="progressbar"
+                    aria-label={t("Coûts du mois couverts par les dons")}
+                    aria-valuenow={coverage}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                  >
+                    <span style={{ width: `${coverage}%` }} />
+                  </div>
+                  <p className="tiny muted">
+                    {coverage >= 100
+                      ? t("Coûts couverts à 100 %. Merci !")
+                      : t("Coûts couverts à {coverage} %", { coverage })}
+                  </p>
+                  <ul className="cost-lines">
+                    {month.lines.map((l) => (
+                      <li key={l.label}>
+                        <span>{t(l.label)}</span>
+                        <strong className="tnum">{xof(l.amount_xof)}</strong>
+                      </li>
+                    ))}
+                    {aiLines.length ? (
+                      aiLines.map((l) => (
+                        <li key={l.purpose}>
+                          <span>
+                            {t("IA · {label}", { label: t(AI_PURPOSES[l.purpose] ?? "Autres usages de l'IA") })}
+                          </span>
+                          <strong className="tnum">{xof(l.amount_xof)}</strong>
+                        </li>
+                      ))
+                    ) : (
+                      <li>
+                        <span>{t("Modèles d'IA")}</span>
+                        <strong className="tnum">{xof(month.llm_xof)}</strong>
+                      </li>
+                    )}
+                  </ul>
+                </section>
+
+                <section className="split-block split-work">
+                  <div className="split-head">
+                    <span>{t("Travail sur Arah!")}</span>
+                    <strong className="tnum">{xof(work)}</strong>
+                  </div>
+                  <p className="small muted">
+                    {t("La part des dons qui reste une fois les coûts payés. Elle rémunère le développement, les nouvelles sources et la maintenance.")}
+                  </p>
+                </section>
+
                 <ul className="cost-lines">
-                  {month.lines.map((l) => (
-                    <li key={l.label}>
-                      <span>{t(l.label)}</span>
-                      <strong className="tnum">{xof(l.amount_xof)}</strong>
-                    </li>
-                  ))}
-                  <li>
-                    <span>{t("Modèles d'IA")}</span>
-                    <strong className="tnum">{xof(month.llm_xof)}</strong>
-                  </li>
-                  <li className="subtotal">
-                    <span>{t("Total des coûts")}</span>
-                    <strong className="tnum">{xof(month.costs_xof)}</strong>
-                  </li>
-                  <li>
-                    <span>{t("Rémunération du travail sur Arah!")}</span>
-                    <strong className="tnum">{workGoal > 0 ? xof(workGoal) : t("le reste des dons")}</strong>
-                  </li>
                   <li className="total">
-                    <span>{t("Objectif du mois")}</span>
-                    <strong className="tnum">{xof(goal)}</strong>
+                    <span>{t("Total des dons")}</span>
+                    <strong className="tnum">{xof(donations)}</strong>
                   </li>
                 </ul>
+
                 {query.data && <History data={query.data.history} />}
                 <div className="legend-inline">
                   <span>
@@ -249,6 +275,9 @@ export default function Support() {
                   </span>
                   <span>
                     <i className="don" /> {t("dons")}
+                  </span>
+                  <span>
+                    <i className="work" /> {t("travail rémunéré")}
                   </span>
                 </div>
               </>

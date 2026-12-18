@@ -238,10 +238,11 @@ Le bouton apparaît automatiquement.
   `PAYDUNYA_MODE=test`, le bouton de paiement en ligne n'est visible que des administrateurs et les paiements de
   démonstration ne comptent pas ; passe à `live` une fois le compte marchand activé.
 - Les **coûts** du serveur s'ajoutent depuis l'administration ou avec
-  `python -m app.cli add-cost "Serveur VPS" 6500`. Les coûts d'IA sont comptés automatiquement.
-- **Répartition** : les dons couvrent d'abord les coûts du mois ; le reste rémunère le travail sur le projet
-  (développement, sources, maintenance). `DONATION_WORK_GOAL_XOF` fixe l'objectif mensuel de cette
-  rémunération, affiché sur la page Soutenir (0 : pas d'objectif chiffré).
+  `python -m app.cli add-cost "Serveur VPS" 6500`. Les coûts d'IA sont comptés automatiquement : chaque appel
+  est enregistré avec son coût réel renvoyé par OpenRouter (ou estimé s'il manque), visible appel par appel dans
+  l'onglet « Coûts IA » de l'administration.
+- **Répartition** : les dons couvrent d'abord les coûts du mois ; le reste rémunère le travail sur le projet. La
+  page Soutenir affiche les deux parts chaque mois.
 
 ## Commandes utiles
 

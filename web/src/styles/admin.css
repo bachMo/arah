@@ -883,3 +883,38 @@
     display: none;
   }
 }
+
+/* Coûts de l'IA */
+.admin-filters-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ai-calls tbody tr {
+  cursor: default;
+}
+
+.ai-calls td > .badge {
+  margin-left: 8px;
+}
+
+.ai-calls .mono {
+  display: block;
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.ai-calls .ai-error {
+  display: block;
+  margin-top: 4px;
+  color: var(--signal-ink);
+}
+
+.ai-calls tr.is-failed td:first-child {
+  box-shadow: inset 3px 0 0 var(--signal);
+}
+
+@media (max-width: 720px) {
+  .admin-filters-3 {
+    grid-template-columns: 1fr;
+  }
+}

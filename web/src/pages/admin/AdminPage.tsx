@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Activity, BarChart3, Bot, Briefcase, Play, Users as UsersIcon, Wallet } from "lucide-react";
+import { Activity, BarChart3, Bot, Briefcase, Cpu, Play, Users as UsersIcon, Wallet } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { SubmissionQueue } from "../../components/SubmissionQueue";
@@ -10,6 +10,7 @@ import { useToast } from "../../lib/toast";
 import type { JobSubmission } from "../../lib/types";
 import "../../styles/admin.css";
 import { ActivityTab } from "./ActivityTab";
+import { AiCostsTab } from "./AiCostsTab";
 import { FinanceTab } from "./FinanceTab";
 import { OverviewTab } from "./OverviewTab";
 import { SourcesTab } from "./SourcesTab";
@@ -24,6 +25,7 @@ const TABS = [
   { value: "agent", label: "Agent & sources", icon: Bot },
   { value: "emplois", label: "Offres d'emploi", icon: Briefcase },
   { value: "finances", label: "Finances", icon: Wallet },
+  { value: "couts-ia", label: "Coûts IA", icon: Cpu },
 ] as const;
 
 type Tab = (typeof TABS)[number]["value"];
@@ -120,6 +122,7 @@ export default function AdminPage() {
           {tab === "agent" && <SourcesTab />}
           {tab === "emplois" && <SubmissionQueue />}
           {tab === "finances" && <FinanceTab />}
+          {tab === "couts-ia" && <AiCostsTab onOpenUser={openUser} />}
         </div>
       </div>
       {userId && (

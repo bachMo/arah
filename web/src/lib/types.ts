@@ -32,7 +32,6 @@ export type PublicConfig = {
     wave_link?: string | null;
     orange_money_link?: string | null;
     monthly_goal_xof: number;
-    work_goal_xof?: number;
   };
 };
 
@@ -363,14 +362,21 @@ export type AgentRun = {
 
 export type DonationState = { ref: string; status: "pending" | "paid" | "cancelled"; amount_xof: number };
 
-export type MonthTotals = { month?: string; costs_xof: number; llm_xof: number; donations_xof: number };
+export type MonthTotals = {
+  month?: string;
+  costs_xof: number;
+  llm_xof: number;
+  donations_xof: number;
+  /** Part des dons qui reste une fois les coûts payés : elle rémunère le travail sur Arah!. */
+  work_xof?: number;
+};
 
 export type Transparency = {
   month: MonthTotals & {
     goal_xof: number;
-    work_goal_xof?: number;
-    work_xof?: number;
     lines: { label: string; amount_xof: number }[];
+    /** Coût de l'IA du mois par type d'opération. */
+    llm_lines?: { purpose: string; calls: number; amount_xof: number }[];
   };
   history: (MonthTotals & { month: string })[];
   runs: AgentRun[];

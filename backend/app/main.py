@@ -15,6 +15,7 @@ from app.agent.pipeline import ensure_sources
 from app.api import (
     account,
     admin,
+    admin_llm,
     admin_users,
     auth,
     galaxies,
@@ -173,6 +174,7 @@ def create_app() -> FastAPI:
         transparency,
         admin,
         admin_users,
+        admin_llm,
         jobs,
         mcp,
         galaxies,

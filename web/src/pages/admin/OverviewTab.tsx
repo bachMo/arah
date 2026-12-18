@@ -6,7 +6,7 @@ import { Skeleton } from "../../components/ui";
 import { api } from "../../lib/api";
 import { formatNumber, relativeTime } from "../../lib/format";
 import { useTaxonomy } from "../../lib/hooks";
-import { KIND_LABELS, LOCALE_LABELS, type AdminStats } from "./types";
+import { KIND_LABELS, LOCALE_LABELS, PURPOSE_LABELS, type AdminStats } from "./types";
 
 const PERIODS = [7, 30, 90] as const;
 
@@ -18,7 +18,7 @@ function sum(daily: { count: number }[]) {
   return daily.reduce((acc, d) => acc + d.count, 0);
 }
 
-function Kpi({
+export function Kpi({
   icon,
   label,
   value,
@@ -45,7 +45,7 @@ export function OverviewTab({
   goTo,
 }: {
   onOpenUser: (id: string) => void;
-  goTo: (tab: "comptes" | "activite" | "agent" | "emplois" | "finances") => void;
+  goTo: (tab: "comptes" | "activite" | "agent" | "emplois" | "finances" | "couts-ia") => void;
 }) {
   const [days, setDays] = useState<(typeof PERIODS)[number]>(30);
   const { labels } = useTaxonomy();
@@ -263,9 +263,18 @@ export function OverviewTab({
           </dl>
           {agent.llm_by_purpose.length > 0 && (
             <>
-              <h3 className="admin-subtitle">Coût de l'IA par usage</h3>
+              <h3 className="admin-subtitle">
+                Coût de l'IA par usage{" "}
+                <button type="button" className="link small" onClick={() => goTo("couts-ia")}>
+                  voir le détail
+                </button>
+              </h3>
               <BarList
-                items={agent.llm_by_purpose.map((p) => ({ label: p.purpose, value: p.cost_usd, note: ` · ${p.calls} appels` }))}
+                items={agent.llm_by_purpose.map((p) => ({
+                  label: PURPOSE_LABELS[p.purpose] ?? p.purpose,
+                  value: p.cost_usd,
+                  note: ` · ${p.calls} appels`,
+                }))}
                 format={(v) => `${v.toFixed(3)} $`}
               />
             </>

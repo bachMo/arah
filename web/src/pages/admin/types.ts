@@ -163,3 +163,62 @@ export const KIND_LABELS: Record<string, string> = {
 };
 
 export const LOCALE_LABELS: Record<string, string> = { fr: "Français", en: "English", es: "Español" };
+
+export type LlmCostCall = {
+  id: string;
+  created_at: string;
+  purpose: string;
+  provider: string;
+  model: string;
+  tokens_in: number;
+  tokens_out: number;
+  cost_usd: number;
+  cost_xof: number;
+  cost_estimated: boolean;
+  generation_id: string;
+  duration_ms: number;
+  ok: boolean;
+  error: string;
+  user_id: string | null;
+  user_email: string | null;
+  run_id: string | null;
+};
+
+export type LlmCosts = {
+  usd_to_xof: number;
+  days: number;
+  totals: {
+    calls: number;
+    failed: number;
+    estimated: number;
+    cost_usd: number;
+    cost_xof: number;
+    avg_cost_usd: number;
+    tokens_in: number;
+    tokens_out: number;
+    avg_ms: number;
+  };
+  month: { cost_usd: number; cost_xof: number };
+  daily: { day: string; calls: number; cost_usd: number; cost_xof: number }[];
+  by_purpose: {
+    purpose: string;
+    calls: number;
+    failed: number;
+    cost_usd: number;
+    cost_xof: number;
+    avg_cost_usd: number;
+    avg_ms: number;
+    avg_tokens: number;
+  }[];
+  by_model: { model: string; calls: number; cost_usd: number; cost_xof: number }[];
+  calls: LlmCostCall[];
+  filtered_calls: number;
+};
+
+/** Libellés des opérations qui font appel à l'IA. */
+export const PURPOSE_LABELS: Record<string, string> = {
+  enrich: "Analyse des offres",
+  match: "Recommandations personnalisées",
+  write: "Brouillons de réponse",
+  profile: "Lecture des profils et CV",
+};

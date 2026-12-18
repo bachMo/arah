@@ -64,11 +64,32 @@ async def month_totals(session: AsyncSession, month: date) -> dict[str, int]:
         or 0.0
     )
     llm_xof = round(float(llm_usd) * settings.usd_to_xof)
+    costs = totals.get("cost", 0) + llm_xof
+    donations = totals.get("donation", 0)
     return {
-        "costs_xof": totals.get("cost", 0) + llm_xof,
+        "costs_xof": costs,
         "llm_xof": llm_xof,
-        "donations_xof": totals.get("donation", 0),
+        "donations_xof": donations,
+        # Les dons couvrent d'abord les coûts du mois ; ce qui reste rémunère le travail sur Arah!.
+        "work_xof": max(0, donations - costs),
     }
+
+
+async def llm_lines(session: AsyncSession, month: date) -> list[dict]:
+    """Coût de l'IA du mois, détaillé par type d'opération (analyse des offres, brouillons…)."""
+    settings = get_settings()
+    rows = (
+        await session.execute(
+            select(LlmCall.purpose, func.count(), func.coalesce(func.sum(LlmCall.cost_usd), 0.0))
+            .where(LlmCall.created_at >= month, LlmCall.created_at < shift_month(month, 1))
+            .group_by(LlmCall.purpose)
+            .order_by(func.sum(LlmCall.cost_usd).desc())
+        )
+    ).all()
+    return [
+        {"purpose": purpose, "calls": int(calls), "amount_xof": round(float(cost) * settings.usd_to_xof)}
+        for purpose, calls, cost in rows
+    ]
 
 
 @router.get("/transparency")
@@ -113,10 +134,8 @@ async def transparency(session: AsyncSession = SessionDep) -> dict:
         "month": {
             **current,
             "goal_xof": settings.donation_monthly_goal_xof,
-            # Les dons couvrent d'abord les coûts du mois ; ce qui reste rémunère le travail.
-            "work_goal_xof": settings.donation_work_goal_xof,
-            "work_xof": max(0, current["donations_xof"] - current["costs_xof"]),
             "lines": [{"label": c.label, "amount_xof": c.amount_xof} for c in cost_lines],
+            "llm_lines": await llm_lines(session, this_month),
         },
         "history": history,
         "runs": [

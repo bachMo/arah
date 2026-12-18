@@ -33,6 +33,7 @@ class Completion:
     tokens_in: int = 0
     tokens_out: int = 0
     cost_usd: float | None = None
+    generation_id: str = ""
     raw: dict = field(default_factory=dict, repr=False)
 
 
@@ -139,6 +140,7 @@ class OpenAICompatibleProvider:
             tokens_in=int(usage.get("prompt_tokens", 0) or 0),
             tokens_out=int(usage.get("completion_tokens", 0) or 0),
             cost_usd=float(cost) if cost is not None else None,
+            generation_id=str(data.get("id") or "")[:120],
             raw=data,
         )
 

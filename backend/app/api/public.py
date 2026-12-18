@@ -38,7 +38,6 @@ async def public_config() -> dict:
             "wave_link": s.donation_wave_link,
             "orange_money_link": s.donation_orange_money_link,
             "monthly_goal_xof": s.donation_monthly_goal_xof,
-            "work_goal_xof": s.donation_work_goal_xof,
         },
     }
 

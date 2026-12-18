@@ -374,6 +374,7 @@ class AgentRun(Base):
 
 class LlmCall(Base):
     __tablename__ = "llm_calls"
+    __table_args__ = (Index("ix_llm_calls_purpose_created", "purpose", "created_at"),)
 
     id: Mapped[uuid.UUID] = _pk()
     run_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("agent_runs.id", ondelete="SET NULL"))
@@ -384,6 +385,10 @@ class LlmCall(Base):
     tokens_in: Mapped[int] = mapped_column(Integer, default=0)
     tokens_out: Mapped[int] = mapped_column(Integer, default=0)
     cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    # True quand le fournisseur n'a pas renvoyé le coût réel : il est alors estimé d'après les tarifs.
+    cost_estimated: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # Identifiant de la génération chez le fournisseur (OpenRouter : gen-…), pour rapprocher la facture.
+    generation_id: Mapped[str] = mapped_column(String(120), default="", server_default="")
     duration_ms: Mapped[int] = mapped_column(Integer, default=0)
     ok: Mapped[bool] = mapped_column(Boolean, default=True)
     error: Mapped[str] = mapped_column(Text, default="")

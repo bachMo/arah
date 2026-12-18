@@ -137,6 +137,8 @@ class LLMService:
             )
             call.model = completion.model or model
             call.tokens_in, call.tokens_out = completion.tokens_in, completion.tokens_out
+            call.generation_id = completion.generation_id
+            call.cost_estimated = completion.cost_usd is None
             call.cost_usd = (
                 completion.cost_usd
                 if completion.cost_usd is not None

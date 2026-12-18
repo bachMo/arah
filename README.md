@@ -35,7 +35,7 @@ prévient par e-mail et aide à préparer la réponse. Il ne fait jamais rien d'
 | **Observatoire** | Tendances par secteur, émetteurs actifs, montants moyens, mots-clés émergents, et *ce qui te manque* pour répondre à plus d'offres. |
 | **Transparence** | Journal public de l'agent, compteur des coûts et des dons du mois, sources visibles. |
 | **Serveur MCP** | Les offres ouvertes accessibles depuis Claude, ChatGPT, Cursor ou VS Code : recherche, lecture d'une offre, dates limites proches, aperçu du marché. Public, gratuit, en lecture seule. |
-| **Dons** | Montant libre, Wave et Orange Money avec alerte par e-mail, PayDunya ou PayTech, mur des donateurs. |
+| **Dons** | Montant libre, Wave et Orange Money avec alerte par e-mail, PayDunya ou PayTech, mur des donateurs. Les dons couvrent d'abord les coûts du mois, puis rémunèrent le travail sur le projet. |
 | **Compte** | Inscription par e-mail ou Google, confirmation d'adresse, mot de passe oublié, export et suppression des données. |
 
 <table>
@@ -239,6 +239,9 @@ Le bouton apparaît automatiquement.
   démonstration ne comptent pas ; passe à `live` une fois le compte marchand activé.
 - Les **coûts** du serveur s'ajoutent depuis l'administration ou avec
   `python -m app.cli add-cost "Serveur VPS" 6500`. Les coûts d'IA sont comptés automatiquement.
+- **Répartition** : les dons couvrent d'abord les coûts du mois ; le reste rémunère le travail sur le projet
+  (développement, sources, maintenance). `DONATION_WORK_GOAL_XOF` fixe l'objectif mensuel de cette
+  rémunération, affiché sur la page Soutenir (0 : pas d'objectif chiffré).
 
 ## Commandes utiles
 

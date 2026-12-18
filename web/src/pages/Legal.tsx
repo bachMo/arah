@@ -46,7 +46,7 @@ export default function Legal({ page }: { page: PageKey }) {
             <h2>{t("Gratuit et open source")}</h2>
             <p>
               {t(
-                "Toutes les fonctions sont gratuites pour tout le monde. Le code est public : tu peux le lire, l'améliorer, ajouter une source ou héberger ta propre instance. Le projet vit grâce aux dons, et les coûts comme les dons sont affichés publiquement chaque mois.",
+                "Toutes les fonctions sont gratuites pour tout le monde. Le code est public : tu peux le lire, l'améliorer, ajouter une source ou héberger ta propre instance. Le projet vit grâce aux dons : ils couvrent d'abord les coûts de fonctionnement, puis rémunèrent le travail de développement et de maintenance. Les coûts comme les dons sont affichés publiquement chaque mois.",
               )}
             </p>
             <h2>{t("Contribuer")}</h2>

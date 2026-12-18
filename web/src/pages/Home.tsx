@@ -363,7 +363,7 @@ export function Home() {
               </h2>
               <p className="lead">
                 {t(
-                  "Pas d'abonnement, pas de version premium. Le code est public, les coûts aussi : chaque mois, tu vois ce que coûte l'agent et ce que la communauté a donné.",
+                  "Pas d'abonnement, pas de version premium. Le code est public, les comptes aussi : les dons paient d'abord ce que coûte l'agent, puis rémunèrent le travail de celui qui construit Arah!. Chaque mois, tout est affiché.",
                 )}
               </p>
               <div className="row" style={{ marginTop: 26 }}>

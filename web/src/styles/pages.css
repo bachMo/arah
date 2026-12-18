@@ -3032,6 +3032,11 @@
   font-size: 15px;
 }
 
+.fund-list .fund-work {
+  border-color: var(--signal-soft, var(--line));
+  background: color-mix(in srgb, var(--signal-2) 6%, var(--card));
+}
+
 .fund-list svg {
   width: 22px;
   height: 22px;
@@ -6040,4 +6045,78 @@
   .memory-note {
     border-radius: var(--radius);
   }
+}
+
+/* Dons : répartition coûts / travail */
+.meter-split {
+  display: flex;
+}
+
+.meter-split span {
+  border-radius: 0;
+}
+
+.meter-split span:first-child {
+  border-radius: 99px 0 0 99px;
+}
+
+.meter-split span.work {
+  background: linear-gradient(90deg, var(--signal-2), var(--signal));
+}
+
+.meter-split span:last-child {
+  border-radius: 0 99px 99px 0;
+}
+
+.legend-inline i.work {
+  background: var(--signal-2);
+}
+
+.cost-lines li.subtotal {
+  font-weight: 600;
+}
+
+.don-flow ol {
+  list-style: none;
+  counter-reset: flow;
+  padding: 0;
+  margin: 14px 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.don-flow li {
+  counter-increment: flow;
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  column-gap: 12px;
+  row-gap: 4px;
+}
+
+.don-flow li::before {
+  content: counter(flow);
+  grid-row: span 2;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 14px;
+  background: var(--ink);
+  color: var(--card);
+}
+
+.don-flow li strong {
+  font-size: 15px;
+}
+
+.meter-card .legend-inline {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.meter-card .legend-inline span {
+  white-space: nowrap;
 }

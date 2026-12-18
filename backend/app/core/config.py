@@ -118,6 +118,9 @@ class Settings(BaseSettings):
     # Nom du titulaire affiché à côté du numéro, pour rassurer le donateur.
     donation_account_name: str | None = None
     donation_monthly_goal_xof: int = 30000
+    # Objectif mensuel de rémunération du travail sur Arah! (développement, sources, maintenance).
+    # Les dons couvrent d'abord les coûts ; le reste rémunère ce travail. 0 : pas d'objectif chiffré.
+    donation_work_goal_xof: int = 0
     # PayDunya : « test » utilise l'environnement de démonstration (aucun argent ne circule).
     paydunya_master_key: str | None = None
     paydunya_private_key: str | None = None

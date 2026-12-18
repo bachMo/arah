@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { CreditCard, Cpu, HeartHandshake, MessageCircle, QrCode, Send, Server, Smartphone } from "lucide-react";
+import { CodeXml, CreditCard, Cpu, HeartHandshake, MessageCircle, QrCode, Send, Server, Smartphone } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button, Field, Input, Notice, Skeleton, Toggle } from "../components/ui";
@@ -93,8 +93,15 @@ export default function Support() {
   });
 
   const month = query.data?.month;
-  const goal = Math.max(month?.costs_xof ?? 0, config?.donations.monthly_goal_xof ?? 0);
-  const coverage = goal ? Math.min(100, Math.round(((month?.donations_xof ?? 0) / goal) * 100)) : 0;
+  const workGoal = month?.work_goal_xof ?? config?.donations.work_goal_xof ?? 0;
+  const costs = month?.costs_xof ?? 0;
+  const donations = month?.donations_xof ?? 0;
+  // Les dons couvrent d'abord les coûts du mois ; le reste rémunère le travail sur Arah!.
+  const goal = workGoal > 0 ? costs + workGoal : Math.max(costs, config?.donations.monthly_goal_xof ?? 0);
+  const toCosts = Math.min(donations, costs);
+  const toWork = month?.work_xof ?? Math.max(0, donations - costs);
+  const costPct = goal ? Math.min(100, (toCosts / goal) * 100) : 0;
+  const workPct = goal ? Math.min(100 - costPct, (toWork / goal) * 100) : 0;
   const finalAmount = Number(custom) || 0;
   const paydunya = config?.donations.paydunya;
   // En mode démonstration, le paiement PayDunya n'est proposé qu'aux administrateurs, pour tester.
@@ -141,7 +148,7 @@ export default function Support() {
             </h1>
             <p className="lead">
               {t(
-                "Arah! est gratuit pour tout le monde et le restera. Le serveur, l'IA et bientôt les messages WhatsApp ont un coût : chaque don, même petit, permet à l'agent de continuer à veiller pour des milliers de structures.",
+                "Arah! est gratuit pour tout le monde et le restera. Tes dons servent à deux choses : payer ce qui fait tourner la plateforme, et rémunérer le travail de celui qui la construit et la fait vivre au quotidien.",
               )}
             </p>
             <div className="fund-list">
@@ -162,6 +169,13 @@ export default function Support() {
                 <span>
                   <strong>{t("Les alertes WhatsApp")}</strong>
                   {t(", activées dès que les dons couvrent les frais de Meta")}
+                </span>
+              </div>
+              <div className="fund-work">
+                <CodeXml />
+                <span>
+                  <strong>{t("Le travail sur Arah!")}</strong>{" "}
+                  {t("conception, code, nouvelles sources, corrections et support, assurés aujourd'hui par une seule personne")}
                 </span>
               </div>
             </div>
@@ -185,8 +199,24 @@ export default function Support() {
                     })}
                   </span>
                 </div>
-                <div className="meter-bar meter-bar-lg">
-                  <span style={{ width: `${coverage}%` }} />
+                <div
+                  className="meter-bar meter-bar-lg meter-split"
+                  role="progressbar"
+                  aria-label={t("Dons reçus ce mois-ci")}
+                  aria-valuenow={Math.round(costPct + workPct)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
+                  <span style={{ width: `${costPct}%` }} />
+                  <span className="work" style={{ width: `${workPct}%` }} />
+                </div>
+                <div className="legend-inline">
+                  <span>
+                    <i className="don" /> {t("coûts couverts : {xof}", { xof: xof(toCosts) })}
+                  </span>
+                  <span>
+                    <i className="work" /> {t("travail rémunéré : {xof}", { xof: xof(toWork) })}
+                  </span>
                 </div>
                 <ul className="cost-lines">
                   {month.lines.map((l) => (
@@ -199,9 +229,17 @@ export default function Support() {
                     <span>{t("Modèles d'IA")}</span>
                     <strong className="tnum">{xof(month.llm_xof)}</strong>
                   </li>
-                  <li className="total">
+                  <li className="subtotal">
                     <span>{t("Total des coûts")}</span>
                     <strong className="tnum">{xof(month.costs_xof)}</strong>
+                  </li>
+                  <li>
+                    <span>{t("Rémunération du travail sur Arah!")}</span>
+                    <strong className="tnum">{workGoal > 0 ? xof(workGoal) : t("le reste des dons")}</strong>
+                  </li>
+                  <li className="total">
+                    <span>{t("Objectif du mois")}</span>
+                    <strong className="tnum">{xof(goal)}</strong>
                   </li>
                 </ul>
                 {query.data && <History data={query.data.history} />}
@@ -314,6 +352,26 @@ export default function Support() {
           )}
 
           <div className="stack" style={{ ["--gap" as string]: "20px" }}>
+            <section className="card card-pad don-flow">
+              <span className="card-label">{t("Où va ton don ?")}</span>
+              <ol>
+                <li>
+                  <strong>{t("D'abord, les coûts du mois.")}</strong>
+                  <span className="small muted">
+                    {t("Serveur, modèles d'IA et bientôt WhatsApp : tant qu'ils ne sont pas couverts, chaque don y va en priorité.")}
+                  </span>
+                </li>
+                <li>
+                  <strong>{t("Ensuite, le travail sur Arah!")}</strong>
+                  <span className="small muted">
+                    {t("Une fois les coûts couverts, le reste rémunère les heures passées à développer, ajouter des sources, corriger et répondre aux utilisateurs. C'est ce qui permet au projet de durer et de s'améliorer.")}
+                  </span>
+                </li>
+              </ol>
+              <p className="tiny muted">
+                {t("Tout reste visible : chaque mois, le compteur montre ce qui a couvert les coûts et ce qui a rémunéré le travail.")}
+              </p>
+            </section>
             <section className="card card-pad">
               <span className="card-label">{t("Ils font vivre Arah!")}</span>
               {query.data?.donors.length ? (

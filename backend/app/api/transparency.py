@@ -113,6 +113,9 @@ async def transparency(session: AsyncSession = SessionDep) -> dict:
         "month": {
             **current,
             "goal_xof": settings.donation_monthly_goal_xof,
+            # Les dons couvrent d'abord les coûts du mois ; ce qui reste rémunère le travail.
+            "work_goal_xof": settings.donation_work_goal_xof,
+            "work_xof": max(0, current["donations_xof"] - current["costs_xof"]),
             "lines": [{"label": c.label, "amount_xof": c.amount_xof} for c in cost_lines],
         },
         "history": history,
